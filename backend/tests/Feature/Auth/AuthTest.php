@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\AccountStatus;
+use App\Enums\OjtStatus;
+use App\Enums\UserRole;
+use App\Models\InternProfile;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
+
+uses(RefreshDatabase::class);
+
+it('registers an intern with a pending account and intern profile', function (): void {
+    $response = $this->postJson('/api/v1/auth/register', [
+        'last_name' => 'Dela Cruz',
+        'first_name' => 'Juan',
+        'middle_name' => 'Santos',
+        'school' => 'University of Cebu',
+        'course' => 'BSIT',
+        'contact_number' => '09171234567',
+        'required_hours' => 500,
+        'start_date' => '2026-01-12',
+        'expected_end_date' => '2026-04-30',
+        'email' => 'juan@example.com',
+        'password' => 'secret1234',
+        'password_confirmation' => 'secret1234',
+    ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('user.email', 'juan@example.com')
+        ->assertJsonPath('user.role', UserRole::Intern->value)
+        ->assertJsonPath('user.account_status', AccountStatus::Pending->value)
+        ->assertJsonPath('user.intern_profile.required_minutes', 30000)
+        ->assertJsonPath('user.intern_profile.required_hours', 500)
+        ->assertJsonPath('user.intern_profile.ojt_status', OjtStatus::Ongoing->value);
+
+    $this->assertDatabaseHas('users', [
+        'email' => 'juan@example.com',
+        'name' => 'Juan Santos Dela Cruz',
+        'role' => UserRole::Intern->value,
+        'account_status' => AccountStatus::Pending->value,
+    ]);
+
+    $this->assertDatabaseHas('intern_profiles', [
+        'last_name' => 'Dela Cruz',
+        'first_name' => 'Juan',
+        'required_minutes' => 30000,
+    ]);
+});
+
+it('blocks login for pending, rejected, and disabled accounts', function (AccountStatus $status): void {
+    $user = User::factory()->intern()->create([
+        'email' => 'intern@example.com',
+        'password' => 'secret1234',
+        'account_status' => $status,
+    ]);
+
+    $this->postJson('/api/v1/auth/login', [
+        'email' => $user->email,
+        'password' => 'secret1234',
+    ])
+        ->assertForbidden()
+        ->assertJsonPath('account_status', $status->value);
+})->with([
+    'pending' => [AccountStatus::Pending],
+    'rejected' => [AccountStatus::Rejected],
+    'disabled' => [AccountStatus::Disabled],
+]);
+
+it('rejects login with invalid credentials', function (): void {
+    User::factory()->intern()->create([
+        'email' => 'active@example.com',
+        'password' => 'secret1234',
+        'account_status' => AccountStatus::Active,
+    ]);
+
+    $this->postJson('/api/v1/auth/login', [
+        'email' => 'active@example.com',
+        'password' => 'wrong-password',
+    ])->assertUnprocessable();
+});
+
+it('logs in an active intern, fetches me, and logs out cleanly', function (): void {
+    $user = User::factory()->intern()->create([
+        'email' => 'approved@example.com',
+        'password' => 'secret1234',
+        'account_status' => AccountStatus::Active,
+    ]);
+    InternProfile::factory()->for($user)->create();
+
+    $loginResponse = $this->postJson('/api/v1/auth/login', [
+        'email' => 'approved@example.com',
+        'password' => 'secret1234',
+    ]);
+
+    $loginResponse->assertOk()
+        ->assertJsonStructure(['token', 'user' => ['id', 'name', 'email', 'role', 'account_status', 'intern_profile']]);
+
+    $token = $loginResponse->json('token');
+
+    $this->withToken($token)
+        ->getJson('/api/v1/auth/me')
+        ->assertOk()
+        ->assertJsonPath('data.email', 'approved@example.com');
+
+    $this->withToken($token)
+        ->postJson('/api/v1/auth/logout')
+        ->assertOk();
+
+    $this->assertDatabaseCount('personal_access_tokens', 0);
+});
+
+it('enforces role middleware with 403 for wrong role', function (): void {
+    Route::middleware(['auth:sanctum', 'approved', 'role:admin'])
+        ->get('/api/v1/_test/admin-only', fn () => response()->json(['ok' => true]));
+
+    $intern = User::factory()->intern()->create(['account_status' => AccountStatus::Active]);
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($intern, 'sanctum')
+        ->getJson('/api/v1/_test/admin-only')
+        ->assertForbidden();
+
+    $this->actingAs($admin, 'sanctum')
+        ->getJson('/api/v1/_test/admin-only')
+        ->assertOk();
+});
+
+it('blocks authenticated requests when account is no longer active', function (): void {
+    $user = User::factory()->intern()->disabled()->create();
+
+    $this->actingAs($user, 'sanctum')
+        ->getJson('/api/v1/auth/me')
+        ->assertForbidden()
+        ->assertJsonPath('account_status', AccountStatus::Disabled->value);
+});

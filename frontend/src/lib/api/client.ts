@@ -1,0 +1,103 @@
+import { env } from '@/config/env'
+import { ApiError, type ApiErrorPayload } from '@/lib/api/errors'
+
+const AUTH_TOKEN_KEY = 'dswd_ojt_auth_token'
+
+type UnauthorizedHandler = () => void
+let unauthorizedHandler: UnauthorizedHandler | null = null
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler
+}
+
+export function getAuthToken(): string | null {
+  return window.localStorage.getItem(AUTH_TOKEN_KEY)
+}
+
+export function setAuthToken(token: string): void {
+  window.localStorage.setItem(AUTH_TOKEN_KEY, token)
+}
+
+export function clearAuthToken(): void {
+  window.localStorage.removeItem(AUTH_TOKEN_KEY)
+}
+
+interface RequestOptions extends Omit<RequestInit, 'body'> {
+  body?: unknown
+}
+
+async function parseJsonSafe(response: Response): Promise<unknown> {
+  const text = await response.text()
+  if (!text) return null
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    return null
+  }
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { body, headers: customHeaders, ...rest } = options
+  const headers = new Headers(customHeaders)
+  headers.set('Accept', 'application/json')
+
+  const token = getAuthToken()
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+
+  let serializedBody: BodyInit | undefined
+  if (body !== undefined) {
+    if (body instanceof FormData) {
+      serializedBody = body
+    } else {
+      headers.set('Content-Type', 'application/json')
+      serializedBody = JSON.stringify(body)
+    }
+  }
+
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  const response = await fetch(`${env.apiBaseUrl}${normalizedPath}`, {
+    ...rest,
+    headers,
+    body: serializedBody,
+  })
+
+  const data = await parseJsonSafe(response)
+
+  if (!response.ok) {
+    if (response.status === 401 && token) {
+      clearAuthToken()
+      unauthorizedHandler?.()
+    }
+
+    const payload = (data && typeof data === 'object' ? data : undefined) as
+      | ApiErrorPayload
+      | undefined
+
+    throw new ApiError(
+      response.status,
+      payload?.message ?? `Request failed with status ${response.status}`,
+      payload,
+    )
+  }
+
+  return data as T
+}
+
+export const apiClient = {
+  get: <T>(path: string, options?: Omit<RequestOptions, 'method' | 'body'>) =>
+    apiRequest<T>(path, { ...options, method: 'GET' }),
+
+  post: <T>(path: string, body?: unknown, options?: Omit<RequestOptions, 'method' | 'body'>) =>
+    apiRequest<T>(path, { ...options, method: 'POST', body }),
+
+  patch: <T>(path: string, body?: unknown, options?: Omit<RequestOptions, 'method' | 'body'>) =>
+    apiRequest<T>(path, { ...options, method: 'PATCH', body }),
+
+  put: <T>(path: string, body?: unknown, options?: Omit<RequestOptions, 'method' | 'body'>) =>
+    apiRequest<T>(path, { ...options, method: 'PUT', body }),
+
+  delete: <T>(path: string, options?: Omit<RequestOptions, 'method' | 'body'>) =>
+    apiRequest<T>(path, { ...options, method: 'DELETE' }),
+}

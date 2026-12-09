@@ -1,18 +1,17 @@
 <?php
 
-use Illuminate\Http\Request;
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
-
-// health check
-Route::prefix('v1')->group(function () {
+Route::prefix('v1')->group(function (): void {
     Route::get('/health', function () {
         return response()->json([
             'status' => 'ok',
             'database' => DB::connection()->getDatabaseName(),
         ]);
     });
+
+    require __DIR__.'/api/v1-auth.php';
 });

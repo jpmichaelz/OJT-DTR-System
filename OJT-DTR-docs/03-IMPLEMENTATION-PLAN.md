@@ -31,7 +31,7 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ---
 
-## 1. Phase 0 — Foundation and Environment
+## 1. Phase 0 — Foundation and Environment (finished)
 
 **Objective:** Two working, separately installed apps connected to one MySQL database.
 
@@ -75,21 +75,21 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ### Backend tasks
 
-1. Migration: `users` table (`name`, `email`, `password`, `role`, `account_status`: `pending`/`active`/`rejected`/`disabled`).
-2. Migration: `intern_profiles` table (1:1 with `users`: `intern_code`, `last_name`, `first_name`, `middle_name`, `school`, `course`, `contact_number`, `required_minutes`, `start_date`, `expected_end_date`, `ojt_status`, `completed_at`, `approved_by`, `approved_at`, `rejection_reason`).
-3. Enums: `UserRole`, `AccountStatus`, `OjtStatus`.
-4. `POST /api/v1/auth/register` with Form Request validation. Creates user (Pending) and intern profile.
-5. `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`.
-6. Middleware: `EnsureAccountApproved`, `EnsureRole`.
-7. Seeder: one admin account, credentials supplied via `.env` or prompt (never hardcoded).
-8. Login rejects Pending and Rejected accounts with a clear message.
+1. Migration: `users` table (`name`, `email`, `password`, `role`, `account_status`: `pending`/`active`/`rejected`/`disabled`). (finished)
+2. Migration: `intern_profiles` table (1:1 with `users`: `intern_code`, `last_name`, `first_name`, `middle_name`, `school`, `course`, `contact_number`, `required_minutes`, `start_date`, `expected_end_date`, `ojt_status`, `completed_at`, `approved_by`, `approved_at`, `rejection_reason`). (finished)
+3. Enums: `UserRole`, `AccountStatus`, `OjtStatus`. (finished)
+4. `POST /api/v1/auth/register` with Form Request validation. Creates user (Pending) and intern profile. (finished)
+5. `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`. (finished)
+6. Middleware: `EnsureAccountApproved`, `EnsureRole`. (finished)
+7. Seeder: one admin account, credentials supplied via `.env` or prompt (never hardcoded). (finished)
+8. Login rejects Pending and Rejected accounts with a clear message. (finished)
 
 ### Frontend tasks
 
-1. `AuthProvider` and `api/client.ts` with token/cookie handling per D1.
-2. `LoginPage` and `RegisterPage` with React Hook Form and Zod.
-3. Route guards in `router.tsx`: `/admin/*` for admin, `/intern/*` for approved interns.
-4. Post-registration screen: "Your registration is pending approval."
+1. `AuthProvider` and `api/client.ts` with token/cookie handling per D1. (finished)
+1. `LoginPage` and `RegisterPage` with React Hook Form and Zod. (finished)
+1. Route guards in `router.tsx`: `/admin/*` for admin, `/intern/*` for approved interns. (finished)
+1. Post-registration screen: "Your registration is pending approval." (finished)
 
 ### Tests
 

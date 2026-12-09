@@ -453,7 +453,7 @@ These must be resolved before the relevant phase begins. Do not assume answers.
 
 | ID  | Decision                                                                                                                              | Needed by |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| D1  | Auth mode: Sanctum token (proposed) vs. Sanctum SPA cookie auth                                                                       | Phase 1   |
+| D1  | **Resolved:** Sanctum Bearer token (`personal_access_tokens`, `Authorization: Bearer <token>`). | Phase 1   |
 | D2  | Late rule: exact grace period and how late time is treated                                                                            | Phase 4   |
 | D3  | Make-up rule: how extra hours are required when an intern arrives late (for example, 8:30 AM in and 7:30 PM out example)              | Phase 4   |
 | D4  | Daily required hours and working days (Mon–Fri? Saturdays?)                                                                           | Phase 3   |

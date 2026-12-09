@@ -1,0 +1,41 @@
+import { z } from 'zod'
+
+export const loginSchema = z.object({
+  email: z.string().trim().min(1, 'Email is required.').email('Enter a valid email address.'),
+  password: z.string().min(1, 'Password is required.'),
+})
+
+export type LoginFormValues = z.infer<typeof loginSchema>
+
+export const registerSchema = z
+  .object({
+    first_name: z.string().trim().min(1, 'First name is required.').max(100),
+    middle_name: z.string().trim().max(100).optional(),
+    last_name: z.string().trim().min(1, 'Last name is required.').max(100),
+    school: z.string().trim().min(1, 'School is required.').max(255),
+    course: z.string().trim().min(1, 'Course is required.').max(255),
+    contact_number: z.string().trim().max(30).optional(),
+    required_hours: z
+      .number({ message: 'Required OJT hours must be a whole number.' })
+      .int('Required OJT hours must be a whole number.')
+      .min(1, 'Required OJT hours must be at least 1.')
+      .max(5000, 'Required OJT hours cannot exceed 5000.'),
+    start_date: z.string().min(1, 'Start date is required.'),
+    expected_end_date: z.string().optional(),
+    email: z.string().trim().min(1, 'Email is required.').email('Enter a valid email address.'),
+    password: z.string().min(8, 'Password must be at least 8 characters.'),
+    password_confirmation: z.string().min(1, 'Please confirm your password.'),
+  })
+  .refine((data) => data.password === data.password_confirmation, {
+    message: 'Passwords do not match.',
+    path: ['password_confirmation'],
+  })
+  .refine(
+    (data) => !data.expected_end_date || data.expected_end_date >= data.start_date,
+    {
+      message: 'Expected end date must be on or after the start date.',
+      path: ['expected_end_date'],
+    },
+  )
+
+export type RegisterFormValues = z.infer<typeof registerSchema>

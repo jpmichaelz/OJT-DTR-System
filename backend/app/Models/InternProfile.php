@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\OjtStatus;
+use Database\Factories\InternProfileFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+#[Fillable([
+    'user_id',
+    'intern_code',
+    'last_name',
+    'first_name',
+    'middle_name',
+    'school',
+    'course',
+    'contact_number',
+    'required_minutes',
+    'start_date',
+    'expected_end_date',
+    'ojt_status',
+    'completed_at',
+    'approved_by',
+    'approved_at',
+    'rejection_reason',
+])]
+class InternProfile extends Model
+{
+    /** @use HasFactory<InternProfileFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'required_minutes' => 'integer',
+            'start_date' => 'date',
+            'expected_end_date' => 'date',
+            'ojt_status' => OjtStatus::class,
+            'completed_at' => 'datetime',
+            'approved_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+}
