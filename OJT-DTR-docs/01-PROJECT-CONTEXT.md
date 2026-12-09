@@ -1,0 +1,476 @@
+# DSWD OJT DTR System — Project Context
+
+**Project:** DSWD OJT Daily Time Record (DTR) System
+**Type:** Web-based attendance and DTR management system (decoupled API + SPA)
+**Organization:** Department of Social Welfare and Development (DSWD), Philippines
+**Status:** Planning approved in principle. Implementation not started.
+**Timezone:** Asia/Manila (UTC+08:00) for all business logic and display.
+
+---
+
+## 1. Purpose
+
+Digitize OJT intern attendance. Interns scan a QR code printed on their ID at a
+laptop kiosk operated by the administrator. The system determines the correct
+attendance action, calculates rendered hours, tracks OJT completion, and produces
+printable DTRs.
+
+### Objectives
+
+- Replace manual OJT attendance recording with QR-based attendance.
+- Provide accurate, centralized attendance records.
+- Let interns monitor their own DTR and OJT progress.
+- Simplify administrative attendance management.
+- Calculate rendered OJT hours automatically.
+- Export professional DTR reports (Excel and PDF).
+- Keep attendance records reliable and traceable.
+
+---
+
+## 2. Users and Roles
+
+Two roles for the MVP.
+
+### Administrator (single account for MVP)
+
+- Review, approve, or reject intern registrations.
+- Manage intern information and OJT required hours.
+- Generate intern IDs and unique QR codes; revoke or replace them.
+- Customize and preview the printable ID card template.
+- Operate the QR scanner page.
+- View, search, and filter attendance records.
+- Manually record missed attendance (with a reason).
+- Correct attendance records (with a reason).
+- Configure working schedules and per-date attendance arrangements.
+- Manage holidays and office suspensions.
+- Monitor OJT progress.
+- Generate and export DTR reports.
+- Manage system settings and review the audit log.
+
+### OJT Intern
+
+- Register and submit personal and OJT information.
+- Log in after administrator approval.
+- View own intern ID and QR code.
+- View own daily attendance, attendance status, and recent activity.
+- View completed, remaining, and overall OJT progress.
+
+**Interns can never modify attendance records.** They can only see their own data.
+
+---
+
+## 3. Registration and Approval
+
+### Registration fields
+
+| Field              | Requirement |
+| ------------------ | ----------- |
+| Last Name          | Required    |
+| First Name         | Required    |
+| Middle Name        | Optional    |
+| School             | Required    |
+| Course / Program   | Required    |
+| OJT Required Hours | Required    |
+| Email Address      | Required    |
+| Contact Number     | Optional    |
+| Password           | Required    |
+| OJT Start Date     | Required    |
+
+### Account status
+
+`Pending` → `Approved` (or `Rejected`).
+
+Only approved and active interns can log in to the intern area or record attendance.
+`Pending` is an **account** status used before approval. It is not an OJT status.
+
+### Workflow
+
+1. Intern submits registration. Account is `Pending`.
+2. Administrator reviews and approves or rejects.
+3. On approval, the system generates a unique Intern ID and QR identifier.
+4. Administrator generates and prints the intern ID card.
+
+---
+
+## 4. Intern ID and QR Code
+
+### ID card contents
+
+- DSWD logo or branding
+- Intern ID number
+- Full name
+- School
+- QR code
+
+### QR code rules
+
+- Each intern has exactly one active QR identifier.
+- The QR payload is an opaque random identifier (for example, a UUID or random token). It must not contain personal data.
+- The backend resolves the QR identifier to the intern. Scans are always validated server-side.
+- QR codes must be revocable and replaceable if an ID is lost.
+- Only approved and active interns' QR codes are accepted.
+
+### ID template editor
+
+An administrator page to customize the template: logo, background, colors, text and
+element positioning, font sizes, displayed fields, QR position, and card dimensions.
+The administrator must preview before printing. Template changes are audit-logged.
+
+---
+
+## 5. QR Attendance Scanner
+
+Core module. The administrator opens the scanner page on a laptop and leaves it
+open through the working day. Interns scan their ID. **Interns never choose Time In
+or Time Out manually.** The backend decides the action.
+
+### Sessions
+
+Four attendance events per full day:
+
+1. Morning Time In
+2. Morning Time Out
+3. Afternoon Time In
+4. Afternoon Time Out
+
+Example schedule (configurable, not hardcoded):
+
+| Session           | Example Schedule |
+| ----------------- | ---------------- |
+| Morning Time In   | 7:00–8:00 AM     |
+| Morning Time Out  | 12:00 PM         |
+| Afternoon Time In | 1:00 PM          |
+| Afternoon Time Out| 6:00 PM          |
+
+### Validation checks (in order)
+
+1. Current time in Asia/Manila.
+2. QR identifier resolves to an active, approved intern.
+3. Configured working schedule for the date.
+4. Intern's attendance arrangement for the date (Full Day, Morning Only, Afternoon Only).
+5. Existing attendance records for the date.
+6. Eligible session and action.
+7. Duplicate scan protection.
+
+### Scanner states
+
+| State        | Message                                |
+| ------------ | -------------------------------------- |
+| Ready        | Waiting for Scan                       |
+| Success      | Attendance Successfully Recorded       |
+| Invalid QR   | QR Code Not Recognized                 |
+| Pending      | Account Not Approved                   |
+| Duplicate    | Attendance Already Recorded            |
+| Invalid Time | No Attendance Session Available        |
+| Completed    | Today's Attendance Completed           |
+
+After showing a result, the scanner returns to Ready automatically.
+
+### Success confirmation shows
+
+Intern name, action (Time In / Time Out), actual time, and session.
+
+### Late attendance
+
+- Record the actual time-in.
+- Mark the session as Late according to the configured grace period.
+- Calculate actual rendered hours.
+- The system must not assume every intern renders the same hours.
+
+### Half-day attendance
+
+- Administrator sets a per-date arrangement: Full Day, Morning Only, or Afternoon Only.
+- The scanner respects that arrangement. A Morning Only intern is never marked absent for the afternoon.
+
+---
+
+## 6. Attendance Management (Admin)
+
+- View all attendance; search by name or ID; filter by date and status.
+- View individual daily attendance.
+- View missing or incomplete attendance.
+- Add manual attendance (for forgotten IDs or scanner problems).
+- Correct existing attendance.
+- Every manual entry or correction requires a reason and creates an audit record.
+
+Manual entry captures: intern, date, session, actual time, reason, administrator, and
+modification timestamp.
+
+---
+
+## 7. Intern Dashboard
+
+Displays:
+
+- Required, completed, and remaining OJT hours.
+- Overall progress bar (updates when valid hours are recorded or corrected).
+- Today's attendance status.
+- Recent attendance activity.
+- Daily Time Record table (Date, AM In, AM Out, PM In, PM Out, Hours, Status).
+
+Interns only see their own records.
+
+---
+
+## 8. OJT Hours and Completion
+
+### Example
+
+- Required: 500 hours
+- Completed: 420 hours
+- Remaining: 80 hours
+- Progress: 84%
+
+### OJT statuses
+
+- **Ongoing**
+- **Completed** (set automatically when completed hours reach the required hours)
+
+### Calculation rules
+
+- Only valid rendered hours count toward completion.
+- Lunch breaks are never counted.
+- No double-counting of sessions.
+- Holidays do not automatically add hours.
+- Administrative corrections recalculate totals.
+- Required hours are configurable per intern.
+- Calculations are based on actual attendance records and the schedule that applied on each date.
+
+---
+
+## 9. Schedules
+
+Admin configures:
+
+- Morning time-in start and deadline
+- Morning time-out
+- Afternoon time-in and time-out
+- Daily required working hours
+- Late rules and grace periods
+- Applicable working days
+
+**Schedule changes never rewrite history.** Each attendance date stores or references
+the schedule version that applied to it.
+
+---
+
+## 10. Holidays
+
+### Holiday types
+
+- Regular Holiday
+- Special Non-Working Holiday
+- Special Working Holiday
+- Local Holiday
+- Office Suspension
+
+### Workflow
+
+1. System detects an announced holiday from an official source (candidate only).
+2. Admin confirms, edits, or dismisses it.
+3. Confirmed holidays apply to the attendance calendar.
+
+Admin can also add, edit, and remove holidays manually, choose whether attendance is
+required, and apply a holiday to all interns or selected interns.
+
+### Holiday rules
+
+- Confirmed holidays never automatically mark interns absent.
+- Holidays appear in the DTR calendar.
+- Holiday hours do not count toward OJT completion unless the admin overrides.
+- Special working holidays require attendance when applicable.
+
+Do not rely only on hardcoded holiday dates.
+
+---
+
+## 11. DTR Reports
+
+Formats: **Excel (.xlsx)** and **PDF**.
+
+- Individual intern DTR.
+- Multi-intern reports.
+- Filter by date range and intern.
+- Total rendered hours, attendance status, incomplete attendance.
+- Printable layout for official recordkeeping, with intern information, daily records,
+  daily and total rendered hours, and signature fields.
+
+---
+
+## 12. Admin Dashboard
+
+- **Summary cards:** Total Interns, Pending Approvals, Approved Interns, Ongoing Interns.
+- **Attendance today:** Present, Late, Absent, Incomplete.
+- **Other sections:** Total rendered hours, OJT progress overview, attendance calendar,
+  recent activity, recent records, upcoming confirmed holidays, QR scanner status.
+
+---
+
+## 13. Audit Trail
+
+Log every administrative action:
+
+- Registration approval or rejection
+- Intern information changes
+- Attendance corrections and manual entries
+- Schedule changes
+- Holiday additions and changes
+- ID template changes
+- Intern status changes (including QR revoke/replace)
+
+Each record stores: administrator, action, affected record, previous value, new value,
+reason, and timestamp. **The audit log is append-only.** No ordinary admin operation
+can edit or delete it.
+
+---
+
+## 14. Design System
+
+Reference: the attached DSWD dashboard image is the primary visual direction.
+Modern, minimal, professional government portal. Avoid oversized cards, heavy
+gradients, and decorative clutter.
+
+### Colors
+
+| Token            | Hex       | Usage                              |
+| ---------------- | --------- | ---------------------------------- |
+| Primary Blue     | `#003DA5` | Primary buttons, active icons, links |
+| Dark Navy        | `#172554` | Headings, primary text             |
+| Accent Red       | `#CE1126` | DSWD branding, important alerts    |
+| Accent Yellow    | `#FCD116` | Highlights, holiday accents        |
+| Background       | `#F4F7FC` | App background                     |
+| Surface          | `#FFFFFF` | Cards, panels, sidebar             |
+| Secondary Text   | `#64748B` | Supporting text                    |
+| Border           | `#E2E8F0` | Borders, dividers                  |
+| Active Background| `#E8F0FF` | Active sidebar item                |
+| Sidebar Text     | `#334155` | Navigation labels                  |
+
+Status colors: Success/Present `#16A34A`, Warning/Late `#F59E0B`,
+Danger/Absent `#DC2626`, Information `#2563EB`, Holiday `#CE1126`.
+
+### Layout rules
+
+- **Sidebar is white, not blue.** DSWD logo sits directly at the top with no colored container.
+- Same sidebar style for admin and intern; navigation items differ by role.
+- White top header with system title, page subtitle, notifications, and profile dropdown.
+- Blue-gray page background, white cards, light borders, 10–14px radius.
+- Font: Inter. Icons: Lucide only.
+- Primary buttons: DSWD blue. Secondary: white with border. Destructive: red.
+- Admin scanner page optimized for laptop. Intern dashboard usable on mobile.
+- Light theme first. Dark mode is a later iteration.
+
+---
+
+## 15. MVP Scope
+
+| Priority | Module                                    |
+| -------- | ----------------------------------------- |
+| High     | Authentication and registration           |
+| High     | Registration approval                     |
+| High     | Intern ID and QR generation               |
+| High     | QR attendance scanner                     |
+| High     | Attendance validation                     |
+| High     | Intern dashboard                          |
+| High     | DTR management                            |
+| High     | OJT hours calculation                     |
+| Medium   | Schedule management                       |
+| Medium   | Manual attendance                         |
+| Medium   | Attendance corrections                    |
+| Medium   | ID template editor                        |
+| Medium   | Holiday management                        |
+| Medium   | DTR Excel and PDF export                  |
+| Medium   | Admin dashboard                           |
+| Medium   | Audit trail                               |
+
+Do not add features outside this list without approval.
+
+---
+
+## 16. Business Rules (Authoritative)
+
+1. Only approved interns can record attendance.
+2. Each intern has one active QR identifier.
+3. A QR scan records at most one valid attendance action.
+4. The action depends on the schedule and existing records for that date.
+5. A full working day has four attendance events.
+6. Half-day arrangements are controlled by the administrator.
+7. Rendered hours are calculated from actual timestamps.
+8. Lunch breaks are never counted.
+9. Late attendance must be identified.
+10. Interns cannot modify attendance records.
+11. Manual entries and corrections require a reason and an audit record.
+12. Holidays require administrator confirmation before taking effect.
+13. Holidays never generate absences automatically.
+14. Only valid rendered hours count toward OJT completion.
+15. Historical records remain traceable.
+16. All business logic uses Asia/Manila.
+17. Required OJT hours are configurable per intern.
+18. Schedule changes never silently alter history.
+19. Administrative modifications are logged.
+20. OJT completion is determined automatically from accumulated valid hours.
+
+---
+
+## 17. Technology Stack (Confirmed)
+
+| Layer            | Choice                                                    |
+| ---------------- | --------------------------------------------------------- |
+| Backend          | Laravel (latest supported), REST JSON API                 |
+| Frontend         | React + TypeScript, built with Vite (SPA)                 |
+| Database         | MySQL                                                     |
+| Local environment| Laragon (Windows): Apache/Nginx, PHP, MySQL, Node.js      |
+| Auth             | Laravel Sanctum (see Decision D1)                         |
+| Styling          | Tailwind CSS + shadcn/ui, Lucide icons                    |
+| Server state     | TanStack Query                                            |
+| Routing          | React Router                                              |
+| Forms            | React Hook Form + Zod                                     |
+| QR scanning      | Browser camera scanner library (for example, html5-qrcode)|
+| Excel export     | maatwebsite/excel (PhpSpreadsheet)                        |
+| PDF export       | barryvdh/laravel-dompdf                                   |
+| Testing          | Pest (backend), Vitest + Testing Library (frontend)       |
+
+The backend and frontend are **separate applications** in separate folders, each with
+its own dependencies, environment file, and install step. The frontend talks to the
+backend only through the HTTP API.
+
+---
+
+## 18. Architecture Principles
+
+- Backend is the **single source of truth** for attendance validation and hour calculation.
+- The frontend never calculates official hours or decides attendance actions.
+- Business logic lives in service classes, not controllers.
+- Controllers only validate input (Form Requests), authorize, call services, and return resources.
+- Attendance writes run inside database transactions with unique constraints to block duplicates.
+- Attendance events are stored as immutable raw logs. Daily summaries are derived from them.
+- Corrections create new events that reference the original. Originals are never overwritten.
+- Timestamps are stored in UTC and rendered in Asia/Manila.
+
+---
+
+## 19. Open Decisions
+
+These must be resolved before the relevant phase begins. Do not assume answers.
+
+| ID  | Decision                                                                 | Needed by |
+| --- | ------------------------------------------------------------------------ | --------- |
+| D1  | Auth mode: Sanctum token (proposed) vs. Sanctum SPA cookie auth         | Phase 1   |
+| D2  | Late rule: exact grace period and how late time is treated               | Phase 4   |
+| D3  | Make-up rule: how extra hours are required when an intern arrives late (for example, 8:30 AM in and 7:30 PM out example) | Phase 4 |
+| D4  | Daily required hours and working days (Mon–Fri? Saturdays?)              | Phase 3   |
+| D5  | Official holiday source and update method (no reliable public API; likely admin-entered first, with source detection later) | Phase 8 |
+| D6  | QR payload format: plain random token vs. signed token                   | Phase 2   |
+| D7  | ID card print size and template defaults                                 | Phase 9   |
+| D8  | Whether the scanner page must work during a network outage               | Phase 4   |
+| D9  | Whether interns can request correction of their own missing record (note: intern cannot modify records; this would be a request only) | Phase 6 |
+
+---
+
+## 20. Working Rules for Development
+
+- Work task by task. Do not implement the whole system in one pass.
+- Each task: state objective → list files → explain approach → implement → test → summarize.
+- Wait for explicit approval before each major phase.
+- If a business rule is unclear, ask. Do not guess attendance or hour logic.
+- Write tests for every attendance and hour calculation before relying on it.
+- Avoid unnecessary infrastructure, packages, and abstractions.
