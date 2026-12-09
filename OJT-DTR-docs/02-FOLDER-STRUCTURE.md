@@ -16,7 +16,8 @@ ojt-dtr/
 ├── docs/                      # Project documentation (this folder)
 │   ├── 01-PROJECT-CONTEXT.md
 │   ├── 02-FOLDER-STRUCTURE.md
-│   └── 03-IMPLEMENTATION-PLAN.md
+│   ├── 03-IMPLEMENTATION-PLAN.md
+│   └── 04-DATABASE-SCHEMA.md
 ├── backend/                   # Laravel API (independent app)
 ├── frontend/                  # React + TypeScript SPA (independent app)
 ├── .gitignore
@@ -27,26 +28,30 @@ ojt-dtr/
 
 ## 2. Backend (Laravel API)
 
-Created with `composer create-project laravel/laravel backend`, then adjusted as below.
+Laravel 13 (PHP 8.3+), Laravel Sanctum, MySQL, Pest 4, and Laravel Pint. Created with `composer create-project laravel/laravel backend`, structured for **Thin Controllers, Fat Services**:
+
+```text
+Route -> Middleware -> Form Request -> Controller -> Service -> Model / DB -> API Resource
+```
 
 ```
 backend/
 ├── app/
-│   ├── Actions/                       # Single-purpose operations (optional, use sparingly)
 │   ├── Console/
 │   │   └── Commands/                  # Artisan commands (e.g., holiday sync, recalc)
-│   ├── Enums/
-│   │   ├── AccountStatus.php          # Pending, Approved, Rejected
+│   ├── Enums/                         # PHP 8.3+ backed string enums
+│   │   ├── AccountStatus.php          # Pending, Active, Rejected, Disabled
 │   │   ├── OjtStatus.php              # Ongoing, Completed
 │   │   ├── AttendanceSession.php      # MorningIn, MorningOut, AfternoonIn, AfternoonOut
 │   │   ├── AttendanceArrangement.php  # FullDay, MorningOnly, AfternoonOnly
-│   │   ├── AttendanceSource.php       # Scanner, Manual, Correction
+│   │   ├── AttendanceStatus.php       # Present, Late, Incomplete, Absent
+│   │   ├── ScanMethod.php             # Qr, Manual, Correction
 │   │   ├── HolidayType.php
 │   │   └── UserRole.php               # Admin, Intern
 │   ├── Exceptions/
-│   │   └── Attendance/                # Domain exceptions (DuplicateScan, OutsideSession, ...)
+│   │   └── Attendance/                # Domain exceptions (DuplicateScanException, OutsideSessionException, AccountNotApprovedException)
 │   ├── Http/
-│   │   ├── Controllers/
+│   │   ├── Controllers/               # Thin (~10–25 lines/action): FormRequest -> authorize -> 1 Service call -> API Resource
 │   │   │   └── Api/
 │   │   │       ├── V1/
 │   │   │       │   ├── Auth/          # Login, logout, register, me
@@ -62,45 +67,43 @@ backend/
 │   │   │       │   │   ├── ReportController.php
 │   │   │       │   │   ├── DashboardController.php
 │   │   │       │   │   └── AuditLogController.php
-│   │   │       │   └── Intern/        # Intern-only controllers (read-only)
+│   │   │       │   └── Intern/        # Intern-only controllers (read-only, scoped to $request->user()->intern)
 │   │   │       │       ├── DashboardController.php
 │   │   │       │       └── DtrController.php
 │   │   ├── Middleware/
 │   │   │   ├── EnsureAccountApproved.php
 │   │   │   └── EnsureRole.php
-│   │   ├── Requests/                  # Form Request validation, grouped like controllers
+│   │   ├── Requests/                  # One Form Request per write endpoint; Rule::enum(), required `reason` on admin mutations
 │   │   │   ├── Auth/
 │   │   │   ├── Admin/
 │   │   │   └── Intern/
-│   │   └── Resources/                 # API Resources (JSON shape)
-│   ├── Models/
+│   │   └── Resources/                 # API Resources (never return raw models; Asia/Manila output, whenLoaded())
+│   ├── Models/                        # Lean: $fillable, casts() w/ enums, relationships, scopes (no workflow/audit observers)
 │   │   ├── User.php
-│   │   ├── Intern.php
-│   │   ├── InternQrCode.php
-│   │   ├── WorkingSchedule.php
-│   │   ├── ScheduleVersion.php
+│   │   ├── InternProfile.php
+│   │   ├── QrCode.php
+│   │   ├── WorkSchedule.php
 │   │   ├── AttendanceArrangement.php
-│   │   ├── AttendanceLog.php          # Immutable raw scan/manual events
-│   │   ├── DailyAttendance.php        # Derived per-intern, per-date summary
+│   │   ├── AttendanceDay.php          # Derived per-intern, per-date summary
+│   │   ├── AttendanceScan.php         # Immutable raw qr/manual/correction events (append-only)
 │   │   ├── Holiday.php
-│   │   ├── HolidayCandidate.php       # Detected, awaiting admin confirmation
+│   │   ├── HolidayCandidate.php       # Detected (Nager.Date), awaiting admin confirmation
 │   │   ├── IdTemplate.php
-│   │   ├── AuditLog.php               # Append-only
-│   │   └── Setting.php
+│   │   └── AuditLog.php               # Append-only (written via AuditLogger in same DB::transaction)
 │   ├── Policies/                      # Authorization (InternPolicy, AttendancePolicy, ...)
 │   ├── Providers/
-│   └── Services/                      # ALL business logic lives here
+│   └── Services/                      # ALL domain logic lives here (DB::transaction, lockForUpdate, domain exceptions)
 │       ├── Attendance/
-│       │   ├── ScanService.php        # Resolves QR, picks action, writes log
-│       │   ├── SessionResolver.php    # Maps time + schedule + arrangement to session
-│       │   ├── DailyAttendanceBuilder.php
+│       │   ├── ScanService.php        # Resolves QR, picks action, writes immutable log
+│       │   ├── SessionResolver.php    # Maps Asia/Manila time + schedule + arrangement to session
+│       │   ├── DaySummaryService.php
 │       │   ├── LateCalculator.php
 │       │   └── ManualEntryService.php
 │       ├── Hours/
 │       │   ├── RenderedHoursCalculator.php
 │       │   └── OjtProgressService.php
 │       ├── Schedule/
-│       │   └── ScheduleService.php    # Versioning, effective dates
+│       │   └── ScheduleService.php    # Versioning, effective dates (no retroactive rewrites)
 │       ├── Holiday/
 │       │   ├── HolidayDetectionService.php
 │       │   └── HolidayService.php
@@ -112,10 +115,10 @@ backend/
 │       │   ├── DtrPdfExporter.php
 │       │   └── DtrExcelExporter.php
 │       └── Audit/
-│           └── AuditLogger.php
+│           └── AuditLogger.php        # Append-only audit writer called inside service transactions
 ├── bootstrap/
 ├── config/
-│   ├── app.php                        # timezone => Asia/Manila
+│   ├── app.php                        # DB timestamps stored in UTC; Asia/Manila for business logic & display
 │   ├── cors.php                       # allow frontend origin
 │   ├── sanctum.php                    # stateful domains (if D1 = cookie auth)
 │   └── dtr.php                        # OJT rules: grace periods, daily hours (custom)
@@ -141,40 +144,43 @@ backend/
 │   └── web.php                        # Unused by the SPA; keep minimal
 ├── storage/
 ├── tests/
-│   ├── Feature/
+│   ├── Feature/                       # Endpoint tests: auth, role guard, validation, happy path, DB state, audit log
 │   │   ├── Auth/
 │   │   ├── Admin/
 │   │   ├── Attendance/                # Scan rules, duplicates, late, half-day
 │   │   ├── Hours/                     # OJT calculation
 │   │   ├── Holiday/
 │   │   └── Reports/
-│   └── Unit/
-│       ├── Attendance/
-│       └── Hours/
+│   ├── Unit/                          # Pure domain rules: late grace, half-day, lunch exclusion, UTC <-> Asia/Manila
+│   │   ├── Attendance/
+│   │   └── Hours/
+│   └── Pest.php                       # Pest 4 configuration
 ├── .env                               # Local secrets (not committed)
 ├── .env.example
 ├── artisan
 ├── composer.json
-└── phpunit.xml / pest config
+└── phpunit.xml
 ```
 
-### Backend naming conventions
+### Backend architecture & naming conventions
 
-- Models: singular, PascalCase (`AttendanceLog`). Tables: plural, snake_case (`attendance_logs`).
-- Controllers: `{Module}Controller`, one per resource, under the role folder.
-- Services: verb or noun that describes the domain action (`ScanService`, `LateCalculator`).
-- Enums: PHP 8.1+ backed enums, stored as string columns in MySQL.
-- Migrations: one concern per file. Never edit a migration after it has been applied to a shared database.
+- **Strict types & enums:** Start new PHP files with `declare(strict_types=1);`. Use PHP 8.3+ backed string enums in `app/Enums/`, stored as string columns in MySQL.
+- **Thin controllers:** `{Module}Controller` under the role folder; ~10–25 lines per action. No Eloquent queries, `DB::transaction()`, domain branching, audit writes, or raw `$request->validate()`.
+- **Fat domain services:** Verb or noun describing the domain action (`ScanService`, `LateCalculator`). Use constructor promotion, `DB::transaction()` + `lockForUpdate()` for attendance/multi-step writes, explicit domain exceptions (`app/Exceptions/Attendance/*`), and `AuditLogger` inside the same transaction.
+- **Form Requests:** One request class per write endpoint under `app/Http/Requests/{Auth,Admin,Intern}/`. Use `Rule::enum(...)` for enum fields and require `reason` (`required|string|min:5|max:500`) on admin manual attendance, correction, rejection, and revocation endpoints.
+- **Lean models & API Resources:** Models are singular PascalCase (`AttendanceScan`), tables plural snake_case (`attendance_scans`). Do not put business workflows or audit logging in Eloquent observers. Always return API Resources (`whenLoaded()`, `Asia/Manila` formatted timestamps); never return raw Eloquent models. Eager-load (`with(...)`) and paginate (`paginate()`) list/report queries.
+- **Migrations:** One concern per file. Never edit a migration after it has been applied to a shared database.
+- **Verification:** Run `php artisan test` (Pest 4) and `vendor/bin/pint --test` (Laravel Pint) from `backend/` before finishing backend work.
 
 ### Backend API route convention
 
 All endpoints are prefixed with `/api/v1`.
 
-| Area     | Prefix                  | Access          |
-| -------- | ----------------------- | --------------- |
-| Auth     | `/api/v1/auth/*`        | Public or auth  |
-| Intern   | `/api/v1/intern/*`      | Intern only     |
-| Admin    | `/api/v1/admin/*`       | Admin only      |
+| Area   | Prefix             | Access         |
+| ------ | ------------------ | -------------- |
+| Auth   | `/api/v1/auth/*`   | Public or auth |
+| Intern | `/api/v1/intern/*` | Intern only    |
+| Admin  | `/api/v1/admin/*`  | Admin only     |
 
 Scanner endpoint (admin kiosk): `POST /api/v1/admin/scanner/scan`.
 
@@ -310,13 +316,13 @@ VITE_API_BASE_URL=http://ojt-dtr-api.test/api/v1
 
 ## 4. Environment Setup Summary (Laragon)
 
-| Component | Where it runs                                       |
-| --------- | --------------------------------------------------- |
-| MySQL     | Laragon MySQL service, database `dswd_ojt_dtr`      |
-| PHP       | Laragon PHP (8.2+), with `pdo_mysql`, `gd`, `zip`   |
+| Component | Where it runs                                                  |
+| --------- | -------------------------------------------------------------- |
+| MySQL     | Laragon MySQL service, database `dswd_ojt_dtr`                 |
+| PHP       | Laragon PHP (8.3+), with `pdo_mysql`, `gd`, `zip`              |
 | Backend   | Laragon virtual host `ojt-dtr-api.test` or `php artisan serve` |
-| Frontend  | Vite dev server on `http://localhost:5173`          |
-| Node.js   | Installed via Laragon or nodejs.org (LTS)           |
+| Frontend  | Vite dev server on `http://localhost:5173`                     |
+| Node.js   | Installed via Laragon or nodejs.org (LTS)                      |
 
 ### CORS and auth (must match)
 

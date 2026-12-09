@@ -78,10 +78,10 @@ Two roles for the MVP.
 
 ### Account status
 
-`Pending` → `Approved` (or `Rejected`).
+`Pending` → `Active` (approved), `Rejected`, or `Disabled`.
 
-Only approved and active interns can log in to the intern area or record attendance.
-`Pending` is an **account** status used before approval. It is not an OJT status.
+Only `Active` (approved) interns can log in to the intern area or record attendance.
+`Pending` is an **account** status used before approval. It is not an OJT status. `Disabled` deactivates an account without deleting historical records.
 
 ### Workflow
 
@@ -135,12 +135,12 @@ Four attendance events per full day:
 
 Example schedule (configurable, not hardcoded):
 
-| Session           | Example Schedule |
-| ----------------- | ---------------- |
-| Morning Time In   | 7:00–8:00 AM     |
-| Morning Time Out  | 12:00 PM         |
-| Afternoon Time In | 1:00 PM          |
-| Afternoon Time Out| 6:00 PM          |
+| Session            | Example Schedule |
+| ------------------ | ---------------- |
+| Morning Time In    | 7:00–8:00 AM     |
+| Morning Time Out   | 12:00 PM         |
+| Afternoon Time In  | 1:00 PM          |
+| Afternoon Time Out | 6:00 PM          |
 
 ### Validation checks (in order)
 
@@ -154,15 +154,15 @@ Example schedule (configurable, not hardcoded):
 
 ### Scanner states
 
-| State        | Message                                |
-| ------------ | -------------------------------------- |
-| Ready        | Waiting for Scan                       |
-| Success      | Attendance Successfully Recorded       |
-| Invalid QR   | QR Code Not Recognized                 |
-| Pending      | Account Not Approved                   |
-| Duplicate    | Attendance Already Recorded            |
-| Invalid Time | No Attendance Session Available        |
-| Completed    | Today's Attendance Completed           |
+| State        | Message                          |
+| ------------ | -------------------------------- |
+| Ready        | Waiting for Scan                 |
+| Success      | Attendance Successfully Recorded |
+| Invalid QR   | QR Code Not Recognized           |
+| Pending      | Account Not Approved             |
+| Duplicate    | Attendance Already Recorded      |
+| Invalid Time | No Attendance Session Available  |
+| Completed    | Today's Attendance Completed     |
 
 After showing a result, the scanner returns to Ready automatically.
 
@@ -266,12 +266,11 @@ the schedule version that applied to it.
 
 ### Workflow
 
-1. System detects an announced holiday from an official source (candidate only).
-2. Admin confirms, edits, or dismisses it.
+1. System detects announced PH holidays via Nager.Date (monthly scheduled check + manual admin check button) and saves them as `pending` candidates.
+2. Admin confirms, edits, or dismisses each candidate.
 3. Confirmed holidays apply to the attendance calendar.
 
-Admin can also add, edit, and remove holidays manually, choose whether attendance is
-required, and apply a holiday to all interns or selected interns.
+Admin can also add, edit, and remove holidays manually (covering local holidays, Eid proclamations, and sudden office suspensions) and choose whether attendance is required or counts toward hours. For MVP, confirmed holidays apply to all interns (per-intern scope is deferred post-MVP).
 
 ### Holiday rules
 
@@ -332,18 +331,18 @@ gradients, and decorative clutter.
 
 ### Colors
 
-| Token            | Hex       | Usage                              |
-| ---------------- | --------- | ---------------------------------- |
-| Primary Blue     | `#003DA5` | Primary buttons, active icons, links |
-| Dark Navy        | `#172554` | Headings, primary text             |
-| Accent Red       | `#CE1126` | DSWD branding, important alerts    |
-| Accent Yellow    | `#FCD116` | Highlights, holiday accents        |
-| Background       | `#F4F7FC` | App background                     |
-| Surface          | `#FFFFFF` | Cards, panels, sidebar             |
-| Secondary Text   | `#64748B` | Supporting text                    |
-| Border           | `#E2E8F0` | Borders, dividers                  |
-| Active Background| `#E8F0FF` | Active sidebar item                |
-| Sidebar Text     | `#334155` | Navigation labels                  |
+| Token             | Hex       | Usage                                |
+| ----------------- | --------- | ------------------------------------ |
+| Primary Blue      | `#003DA5` | Primary buttons, active icons, links |
+| Dark Navy         | `#172554` | Headings, primary text               |
+| Accent Red        | `#CE1126` | DSWD branding, important alerts      |
+| Accent Yellow     | `#FCD116` | Highlights, holiday accents          |
+| Background        | `#F4F7FC` | App background                       |
+| Surface           | `#FFFFFF` | Cards, panels, sidebar               |
+| Secondary Text    | `#64748B` | Supporting text                      |
+| Border            | `#E2E8F0` | Borders, dividers                    |
+| Active Background | `#E8F0FF` | Active sidebar item                  |
+| Sidebar Text      | `#334155` | Navigation labels                    |
 
 Status colors: Success/Present `#16A34A`, Warning/Late `#F59E0B`,
 Danger/Absent `#DC2626`, Information `#2563EB`, Holiday `#CE1126`.
@@ -363,24 +362,24 @@ Danger/Absent `#DC2626`, Information `#2563EB`, Holiday `#CE1126`.
 
 ## 15. MVP Scope
 
-| Priority | Module                                    |
-| -------- | ----------------------------------------- |
-| High     | Authentication and registration           |
-| High     | Registration approval                     |
-| High     | Intern ID and QR generation               |
-| High     | QR attendance scanner                     |
-| High     | Attendance validation                     |
-| High     | Intern dashboard                          |
-| High     | DTR management                            |
-| High     | OJT hours calculation                     |
-| Medium   | Schedule management                       |
-| Medium   | Manual attendance                         |
-| Medium   | Attendance corrections                    |
-| Medium   | ID template editor                        |
-| Medium   | Holiday management                        |
-| Medium   | DTR Excel and PDF export                  |
-| Medium   | Admin dashboard                           |
-| Medium   | Audit trail                               |
+| Priority | Module                          |
+| -------- | ------------------------------- |
+| High     | Authentication and registration |
+| High     | Registration approval           |
+| High     | Intern ID and QR generation     |
+| High     | QR attendance scanner           |
+| High     | Attendance validation           |
+| High     | Intern dashboard                |
+| High     | DTR management                  |
+| High     | OJT hours calculation           |
+| Medium   | Schedule management             |
+| Medium   | Manual attendance               |
+| Medium   | Attendance corrections          |
+| Medium   | ID template editor              |
+| Medium   | Holiday management              |
+| Medium   | DTR Excel and PDF export        |
+| Medium   | Admin dashboard                 |
+| Medium   | Audit trail                     |
 
 Do not add features outside this list without approval.
 
@@ -413,21 +412,21 @@ Do not add features outside this list without approval.
 
 ## 17. Technology Stack (Confirmed)
 
-| Layer            | Choice                                                    |
-| ---------------- | --------------------------------------------------------- |
-| Backend          | Laravel (latest supported), REST JSON API                 |
-| Frontend         | React + TypeScript, built with Vite (SPA)                 |
-| Database         | MySQL                                                     |
-| Local environment| Laragon (Windows): Apache/Nginx, PHP, MySQL, Node.js      |
-| Auth             | Laravel Sanctum (see Decision D1)                         |
-| Styling          | Tailwind CSS + shadcn/ui, Lucide icons                    |
-| Server state     | TanStack Query                                            |
-| Routing          | React Router                                              |
-| Forms            | React Hook Form + Zod                                     |
-| QR scanning      | Browser camera scanner library (for example, html5-qrcode)|
-| Excel export     | maatwebsite/excel (PhpSpreadsheet)                        |
-| PDF export       | barryvdh/laravel-dompdf                                   |
-| Testing          | Pest (backend), Vitest + Testing Library (frontend)       |
+| Layer             | Choice                                                     |
+| ----------------- | ---------------------------------------------------------- |
+| Backend           | Laravel (latest supported), REST JSON API                  |
+| Frontend          | React + TypeScript, built with Vite (SPA)                  |
+| Database          | MySQL                                                      |
+| Local environment | Laragon (Windows): Apache/Nginx, PHP, MySQL, Node.js       |
+| Auth              | Laravel Sanctum (see Decision D1)                          |
+| Styling           | Tailwind CSS + shadcn/ui, Lucide icons                     |
+| Server state      | TanStack Query                                             |
+| Routing           | React Router                                               |
+| Forms             | React Hook Form + Zod                                      |
+| QR scanning       | Browser camera scanner library (for example, html5-qrcode) |
+| Excel export      | maatwebsite/excel (PhpSpreadsheet)                         |
+| PDF export        | barryvdh/laravel-dompdf                                    |
+| Testing           | Pest (backend), Vitest + Testing Library (frontend)        |
 
 The backend and frontend are **separate applications** in separate folders, each with
 its own dependencies, environment file, and install step. The frontend talks to the
@@ -452,17 +451,17 @@ backend only through the HTTP API.
 
 These must be resolved before the relevant phase begins. Do not assume answers.
 
-| ID  | Decision                                                                 | Needed by |
-| --- | ------------------------------------------------------------------------ | --------- |
-| D1  | Auth mode: Sanctum token (proposed) vs. Sanctum SPA cookie auth         | Phase 1   |
-| D2  | Late rule: exact grace period and how late time is treated               | Phase 4   |
-| D3  | Make-up rule: how extra hours are required when an intern arrives late (for example, 8:30 AM in and 7:30 PM out example) | Phase 4 |
-| D4  | Daily required hours and working days (Mon–Fri? Saturdays?)              | Phase 3   |
-| D5  | Official holiday source and update method (no reliable public API; likely admin-entered first, with source detection later) | Phase 8 |
-| D6  | QR payload format: plain random token vs. signed token                   | Phase 2   |
-| D7  | ID card print size and template defaults                                 | Phase 9   |
-| D8  | Whether the scanner page must work during a network outage               | Phase 4   |
-| D9  | Whether interns can request correction of their own missing record (note: intern cannot modify records; this would be a request only) | Phase 6 |
+| ID  | Decision                                                                                                                              | Needed by |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| D1  | Auth mode: Sanctum token (proposed) vs. Sanctum SPA cookie auth                                                                       | Phase 1   |
+| D2  | Late rule: exact grace period and how late time is treated                                                                            | Phase 4   |
+| D3  | Make-up rule: how extra hours are required when an intern arrives late (for example, 8:30 AM in and 7:30 PM out example)              | Phase 4   |
+| D4  | Daily required hours and working days (Mon–Fri? Saturdays?)                                                                           | Phase 3   |
+| D5  | **Resolved:** Nager.Date free JSON API (`https://date.nager.at/api/v3/PublicHolidays/{year}/PH`), monthly auto-check + manual admin check button, plus manual admin holiday entry. All-intern scope for MVP. | Phase 9   |
+| D6  | QR payload format: plain random token vs. signed token                                                                                | Phase 2   |
+| D7  | ID card print size and template defaults                                                                                              | Phase 9   |
+| D8  | Whether the scanner page must work during a network outage                                                                            | Phase 4   |
+| D9  | Whether interns can request correction of their own missing record (note: intern cannot modify records; this would be a request only) | Phase 6   |
 
 ---
 

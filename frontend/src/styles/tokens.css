@@ -1,0 +1,59 @@
+/* DSWD OJT DTR System — Design Tokens (01-PROJECT-CONTEXT.md §14) */
+:root {
+  /* Brand & surface palette */
+  --dswd-primary: #003da5;
+  --dswd-navy: #172554;
+  --dswd-red: #ce1126;
+  --dswd-yellow: #fcd116;
+  --dswd-bg: #f4f7fc;
+  --dswd-surface: #ffffff;
+  --dswd-text-secondary: #64748b;
+  --dswd-border: #e2e8f0;
+  --dswd-active-bg: #e8f0ff;
+  --dswd-sidebar-text: #334155;
+
+  /* Status colors */
+  --status-success: #16a34a;
+  --status-warning: #f59e0b;
+  --status-danger: #dc2626;
+  --status-info: #2563eb;
+  --status-holiday: #ce1126;
+
+  /* shadcn/ui semantic mapping (light theme first) */
+  --background: var(--dswd-bg);
+  --foreground: var(--dswd-navy);
+  --card: var(--dswd-surface);
+  --card-foreground: var(--dswd-navy);
+  --popover: var(--dswd-surface);
+  --popover-foreground: var(--dswd-navy);
+  --primary: var(--dswd-primary);
+  --primary-foreground: #ffffff;
+  --secondary: var(--dswd-surface);
+  --secondary-foreground: var(--dswd-navy);
+  --muted: #eef2f9;
+  --muted-foreground: var(--dswd-text-secondary);
+  --accent: var(--dswd-active-bg);
+  --accent-foreground: var(--dswd-primary);
+  --destructive: var(--status-danger);
+  --border: var(--dswd-border);
+  --input: var(--dswd-border);
+  --ring: var(--dswd-primary);
+  --radius: 0.75rem;
+
+  /* Sidebar (white, not blue) */
+  --sidebar: var(--dswd-surface);
+  --sidebar-foreground: var(--dswd-sidebar-text);
+  --sidebar-primary: var(--dswd-primary);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--dswd-active-bg);
+  --sidebar-accent-foreground: var(--dswd-primary);
+  --sidebar-border: var(--dswd-border);
+  --sidebar-ring: var(--dswd-primary);
+
+  /* Charts */
+  --chart-1: var(--dswd-primary);
+  --chart-2: var(--status-success);
+  --chart-3: var(--status-warning);
+  --chart-4: var(--dswd-red);
+  --chart-5: var(--status-info);
+}

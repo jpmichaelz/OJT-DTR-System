@@ -10,22 +10,22 @@ work task by task.
 
 ## 0. Phase Overview
 
-| Phase | Name                                      | Priority | Depends on    |
-| ----- | ----------------------------------------- | -------- | ------------- |
-| 0     | Foundation and environment                | High     | —             |
-| 1     | Authentication and registration           | High     | 0, D1         |
-| 2     | Registration approval and intern records  | High     | 1             |
-| 3     | Schedules, arrangements, and audit base   | Medium   | 0, D4         |
-| 4     | QR generation and ID card                 | High     | 2, D6         |
-| 5     | QR scanner and attendance validation      | High     | 3, 4, D2, D3, D8 |
-| 6     | Daily records and OJT hours               | High     | 5             |
-| 7     | Intern dashboard and DTR view             | High     | 6             |
-| 8     | Admin attendance management               | Medium   | 5, 6          |
-| 9     | Holidays                                  | Medium   | 3, D5         |
-| 10    | ID template editor                        | Medium   | 4, D7         |
-| 11    | DTR reports (Excel and PDF)               | Medium   | 6, 9          |
-| 12    | Admin dashboard                           | Medium   | 5, 6, 9       |
-| 13    | Hardening, testing, and deployment prep   | High     | all           |
+| Phase | Name                                     | Priority | Depends on       |
+| ----- | ---------------------------------------- | -------- | ---------------- |
+| 0     | Foundation and environment               | High     | —                |
+| 1     | Authentication and registration          | High     | 0, D1            |
+| 2     | Registration approval and intern records | High     | 1                |
+| 3     | Schedules, arrangements, and audit base  | Medium   | 0, D4            |
+| 4     | QR generation and ID card                | High     | 2, D6            |
+| 5     | QR scanner and attendance validation     | High     | 3, 4, D2, D3, D8 |
+| 6     | Daily records and OJT hours              | High     | 5                |
+| 7     | Intern dashboard and DTR view            | High     | 6                |
+| 8     | Admin attendance management              | Medium   | 5, 6             |
+| 9     | Holidays                                 | Medium   | 3, D5            |
+| 10    | ID template editor                       | Medium   | 4, D7            |
+| 11    | DTR reports (Excel and PDF)              | Medium   | 6, 9             |
+| 12    | Admin dashboard                          | Medium   | 5, 6, 9          |
+| 13    | Hardening, testing, and deployment prep  | High     | all              |
 
 Phase 3 includes the audit log foundation because later phases depend on it.
 
@@ -37,19 +37,19 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ### Tasks
 
-1. Create the root folder `ojt-dtr/` with `docs/`, `backend/`, `frontend/`.
-2. Create the Laravel app in `backend/`.
-   - Set `APP_TIMEZONE=Asia/Manila` in `config/app.php`.
-   - Create database `dswd_ojt_dtr` in Laragon MySQL.
-   - Configure `.env` and `.env.example`.
-3. Install backend packages: `laravel/sanctum` (per D1), `maatwebsite/excel`, `barryvdh/laravel-dompdf`, `pestphp/pest`.
-4. Configure `config/cors.php` for `http://localhost:5173`.
-5. Create the Vite React TypeScript app in `frontend/`.
-6. Install frontend packages: Tailwind CSS, shadcn/ui, React Router, TanStack Query, React Hook Form, Zod, Lucide React, Vitest, Testing Library.
-7. Create `frontend/.env` with `VITE_API_BASE_URL`.
-8. Add a health endpoint `GET /api/v1/health` and call it from the frontend once to verify the connection.
-9. Set up the design tokens (`styles/tokens.css`) from the color palette.
-10. Create `README.md` at the root with setup steps for both apps.
+1. Create the root folder `ojt-dtr/` with `docs/`, `backend/`, `frontend/`. (finished)
+2. Create the Laravel app in `backend/`. (finished)
+   - Set `APP_TIMEZONE=Asia/Manila` in `config/app.php`. (finished)
+   - Create database `dswd_ojt_dtr` in Laragon MySQL. (finished)
+   - Configure `.env` and `.env.example`. (finished)
+3. Install backend packages: `laravel/sanctum` (per D1), `maatwebsite/excel`, `barryvdh/laravel-dompdf`, `pestphp/pest`. (finished)
+4. Configure `config/cors.php` for `http://localhost:5173`. (finished)
+5. Create the Vite React TypeScript app in `frontend/`. (finished)
+6. Install frontend packages: Tailwind CSS, shadcn/ui, React Router, TanStack Query, React Hook Form, Zod, Lucide React, Vitest, Testing Library. (finished)
+7. Create `frontend/.env` with `VITE_API_BASE_URL`. (finished)
+8. Add a health endpoint `GET /api/v1/health` and call it from the frontend once to verify the connection. (finished)
+9. Set up the design tokens (`styles/tokens.css`) from the color palette. (finished)
+10. Create `README.md` at the root with setup steps for both apps. (finished)
 
 ### Files created or modified
 
@@ -75,8 +75,8 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ### Backend tasks
 
-1. Migration: `users` table (name fields, email, password, `role`, `account_status`, `is_active`).
-2. Migration: `interns` table (1:1 with users: school, course, `ojt_required_hours`, `ojt_start_date`, contact number, `ojt_status`).
+1. Migration: `users` table (`name`, `email`, `password`, `role`, `account_status`: `pending`/`active`/`rejected`/`disabled`).
+2. Migration: `intern_profiles` table (1:1 with `users`: `intern_code`, `last_name`, `first_name`, `middle_name`, `school`, `course`, `contact_number`, `required_minutes`, `start_date`, `expected_end_date`, `ojt_status`, `completed_at`, `approved_by`, `approved_at`, `rejection_reason`).
 3. Enums: `UserRole`, `AccountStatus`, `OjtStatus`.
 4. `POST /api/v1/auth/register` with Form Request validation. Creates user (Pending) and intern profile.
 5. `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`.
@@ -136,9 +136,9 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ### Backend tasks
 
-1. Migration: `schedule_versions` (effective_from, morning_in_start, morning_in_deadline, morning_out, afternoon_in, afternoon_out, required_daily_minutes, working_days, grace_minutes).
-2. Migration: `attendance_arrangements` (intern_id, date, arrangement, unique on intern_id + date).
-3. Migration: `audit_logs` (admin_id, action, subject_type, subject_id, old_values JSON, new_values JSON, reason, created_at). No update or delete routes exist for this table.
+1. Migration: `work_schedules` (`name`, `effective_from`, `working_days`, `morning_in_opens`, `morning_in_late_after`, `morning_out_opens`, `afternoon_in_opens`, `afternoon_in_late_after`, `afternoon_out_opens`, `day_closes`, `grace_minutes`, `required_minutes_per_day`, `max_minutes_per_day`, `created_by`).
+2. Migration: `attendance_arrangements` (`intern_profile_id`, `work_date`, `arrangement`, `reason`, `set_by`; unique on `intern_profile_id` + `work_date`).
+3. Migration: `audit_logs` (`user_id`, `action`, `subject_type`, `subject_id`, `old_values` JSON, `new_values` JSON, `reason`, `ip_address`, `created_at`). No update or delete routes exist for this table.
 4. `ScheduleService`: creating a new version sets `effective_from`; lookups resolve the version for a given date.
 5. `AuditLogger` service used everywhere an admin action happens.
 6. Endpoints: `GET|POST /api/v1/admin/schedules`, `GET /api/v1/admin/audit-logs` (read-only).
@@ -168,7 +168,7 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ### Backend tasks
 
-1. Migration: `intern_qr_codes` (intern_id, token hash or token, status active/revoked, issued_at, revoked_at). Store a hash if D6 allows; the plain token is shown once if needed.
+1. Migration: `qr_codes` (`intern_profile_id`, `token`, `issued_by`, `issued_at`, `revoked_at`, `revoked_by`, `revoke_reason`). Plain random 64-char token provisional pending D6.
 2. `QrCodeService`: generate on approval, revoke, replace (revokes old and issues new, audit-logged).
 3. Endpoints: `POST /api/v1/admin/interns/{intern}/qr/replace`, `POST .../qr/revoke`.
 4. Endpoint: `GET /api/v1/admin/interns/{intern}/id-card` returns card data (not sensitive fields beyond what is printed).
@@ -197,7 +197,7 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ### Backend tasks
 
-1. Migration: `attendance_logs` (id, intern_id, attendance_date, session, event_type time_in/time_out, recorded_at UTC, source scanner/manual/correction, recorded_by nullable, reason nullable, corrects_log_id nullable, schedule_version_id). Unique constraint on intern_id + attendance_date + session + event_type where `corrects_log_id IS NULL`.
+1. Migration: `attendance_days` (`intern_profile_id`, `work_date`, `work_schedule_id`, `arrangement`, `status`: `present`/`late`/`incomplete`/`absent`, `rendered_minutes`, `remarks`; unique on `intern_profile_id` + `work_date`) and `attendance_scans` (`attendance_day_id`, `scan_type`, `recorded_at` UTC, `method`: `qr`/`manual`/`correction`, `is_late`, `qr_code_id`, `recorded_by`, `corrects_scan_id`, `is_voided`, `reason`, `created_at`; unique on `attendance_day_id` + generated `original_scan_key` where `corrects_scan_id IS NULL`).
 2. `SessionResolver`: given a timestamp in Asia/Manila, the schedule version, and the intern's arrangement, returns the eligible session and action. Pure function, unit-tested.
 3. `ScanService`:
    - Resolve QR to active, approved intern.
@@ -237,12 +237,11 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ### Backend tasks
 
-1. Migration: `daily_attendance` (intern_id, attendance_date, am_in, am_out, pm_in, pm_out, rendered_minutes, status Present/Late/Absent/Incomplete/Holiday, schedule_version_id, computed_at). Unique on intern_id + attendance_date.
-2. `DailyAttendanceBuilder`: derives the daily row from logs. Rebuilt whenever a log is added or corrected.
-3. `RenderedHoursCalculator`: pure function. Excludes lunch. Respects arrangement. Applies D3 make-up rule. Unit-tested heavily.
-4. `OjtProgressService`: sums valid rendered minutes, computes remaining and percent, sets `ojt_status` to Completed when threshold reached (and back to Ongoing if a correction lowers hours).
-5. Recalculate on any log change inside the same transaction.
-6. Intern endpoints: `GET /api/v1/intern/me/dashboard`, `GET /api/v1/intern/me/dtr?from=&to=`.
+1. `DaySummaryService`: derives and updates `attendance_days` (`rendered_minutes` from effective non-voided scans, `status`: `present`/`late`/`incomplete`/`absent`) whenever a scan or correction is written. Does not zero out for holidays (holiday exclusion runs on OJT sum).
+2. `RenderedHoursCalculator`: pure function. Excludes lunch. Respects arrangement. Applies D3 make-up/cap rule. Unit-tested heavily.
+3. `OjtProgressService`: sums `attendance_days.rendered_minutes` excluding dates with confirmed holidays where `counts_toward_hours = false`, computes remaining and percent, sets `ojt_status` to `completed` (and `completed_at`) when threshold reached, and back to `ongoing` if a correction or holiday lowers hours.
+4. Recalculate on any scan/correction inside the same transaction.
+5. Intern endpoints: `GET /api/v1/intern/me/dashboard`, `GET /api/v1/intern/me/dtr?from=&to=`.
 
 ### Tests
 
@@ -283,9 +282,9 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 1. `GET /api/v1/admin/attendance` with filters: search (name or ID), date, status, incomplete only.
 2. `GET /api/v1/admin/attendance/missing` for incomplete or absent records on a date.
-3. `POST /api/v1/admin/attendance/manual`: creates a log with source Manual, requires reason, audit-logged.
-4. `POST /api/v1/admin/attendance/{log}/correct`: creates a new correcting log (source Correction, `corrects_log_id` set), requires reason, audit-logged. Original log is never edited.
-5. Each write triggers `DailyAttendanceBuilder` and `OjtProgressService`.
+3. `POST /api/v1/admin/attendance/manual`: creates a scan with `method = manual`, requires `reason`, audit-logged.
+4. `POST /api/v1/admin/attendance/{scan}/correct`: creates a new correcting scan (`method = correction`, `corrects_scan_id` set, optional `is_voided`), requires `reason`, audit-logged. Original scan is never edited.
+5. Each write triggers `DaySummaryService` and `OjtProgressService`.
 
 ### Frontend tasks
 
@@ -308,15 +307,15 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 **Objective:** Holidays are confirmed by admin and applied to the calendar without causing absences.
 
-**Requires decision:** D5 (holiday source).
+**Decision D5 (resolved):** Nager.Date free JSON API (`https://date.nager.at/api/v3/PublicHolidays/{year}/PH`), monthly scheduled check + manual admin check button, plus manual admin entry. All-intern scope for MVP.
 
 ### Backend tasks
 
-1. Migration: `holidays` (date, name, type, requires_attendance, scope all/selected, status confirmed) and `holiday_candidates` (date, name, source_url, detected_at, status pending/confirmed/dismissed).
-2. `HolidayService`: add, edit, remove, confirm candidate, dismiss candidate. All audit-logged.
-3. `HolidayDetectionService`: built only after D5 is decided. Initial version is admin-entered; source detection added as a separate task with a manual trigger.
-4. Artisan command for scheduled checks (only if D5 allows).
-5. Rules: confirmed holidays never create absences; holiday hours excluded from OJT unless override.
+1. Migration: `holidays` (`holiday_date`, `name`, `type`, `attendance_required`, `counts_toward_hours`, `notes`, `created_by`; unique on `holiday_date` + `name`) and `holiday_candidates` (`holiday_date`, `name`, `suggested_type`, `source`, `source_ref`, `detected_at`, `status`: `pending`/`confirmed`/`dismissed`, `reviewed_by`, `reviewed_at`, `holiday_id`; unique on `holiday_date` + `name` + `source`).
+2. `HolidayService`: add, edit, remove (with reason + audit log), confirm candidate, dismiss candidate.
+3. Rules: confirmed holidays with `attendance_required = false` never create absences (`special_working` / `attendance_required = true` still can); holiday dates with `counts_toward_hours = false` are excluded in `OjtProgressService`.
+4. `HolidayDetectionService`: fetches current + next year PH holidays from Nager.Date, inserts non-duplicate `pending` candidates, fails gracefully if offline/blocked. Manual admin trigger endpoint (`POST /api/v1/admin/holidays/detect`).
+5. Artisan command (`holidays:detect`) scheduled monthly.
 
 ### Frontend tasks
 
@@ -336,7 +335,7 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ### Backend tasks
 
-1. Migration: `id_templates` (name, config JSON, is_active, updated_by). Only one active template.
+1. Migration: `id_templates` (`name`, `settings` JSON, `is_active`, `updated_by`). Only one active template.
 2. Endpoints: get, update, preview data.
 3. Validate the config schema (positions, font sizes, colors, dimensions).
 4. Audit-log template changes.
@@ -413,13 +412,13 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ## 15. Testing Strategy (All Phases)
 
-| Layer        | Tool                    | Focus                                                  |
-| ------------ | ----------------------- | ------------------------------------------------------ |
-| Backend unit | Pest                    | `SessionResolver`, `RenderedHoursCalculator`, `LateCalculator` |
-| Backend feature | Pest HTTP tests      | Auth, roles, scan flow, corrections, exports           |
-| Frontend unit| Vitest                  | Date formatting, status mapping, form schemas           |
-| Frontend component | Testing Library | Scanner states, DTR table, forms                       |
-| Manual       | Browser on Laragon      | Scanner with a real camera and printed ID              |
+| Layer              | Tool               | Focus                                                          |
+| ------------------ | ------------------ | -------------------------------------------------------------- |
+| Backend unit       | Pest               | `SessionResolver`, `RenderedHoursCalculator`, `LateCalculator` |
+| Backend feature    | Pest HTTP tests    | Auth, roles, scan flow, corrections, exports                   |
+| Frontend unit      | Vitest             | Date formatting, status mapping, form schemas                  |
+| Frontend component | Testing Library    | Scanner states, DTR table, forms                               |
+| Manual             | Browser on Laragon | Scanner with a real camera and printed ID                      |
 
 Every attendance and hour rule must have a test before its phase is approved.
 
