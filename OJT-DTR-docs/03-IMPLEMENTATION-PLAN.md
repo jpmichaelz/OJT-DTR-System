@@ -31,6 +31,7 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ---
 
+<!--
 ## 1. Phase 0 — Foundation and Environment (finished)
 
 **Objective:** Two working, separately installed apps connected to one MySQL database.
@@ -64,10 +65,12 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 - Backend and frontend test runners execute (even if no tests exist yet).
 
 **Approval gate 0.**
+-->
 
 ---
 
-## 2. Phase 1 — Authentication and Registration
+<!--
+## 2. Phase 1 — Authentication and Registration (finished)
 
 **Objective:** Interns register; admin and interns log in; access is role-based.
 
@@ -93,10 +96,11 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ### Tests
 
-- Feature: register creates Pending account; login blocked when Pending; login succeeds when Approved; role guards return 403 for wrong role.
-- Frontend: login form validation; redirect by role.
+- Feature: register creates Pending account; login blocked when Pending; login succeeds when Approved; role guards return 403 for wrong role. (finished)
+- Frontend: login form validation; redirect by role. (finished)
 
 **Approval gate 1.**
+-->
 
 ---
 

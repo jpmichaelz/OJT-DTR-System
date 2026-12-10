@@ -3,7 +3,6 @@ import {
   createBrowserRouter,
   Navigate,
   Outlet,
-  useLocation,
   type RouteObject,
 } from "react-router-dom";
 import { useAuth } from "@/app/providers/AuthProvider";
@@ -30,15 +29,6 @@ function RoleRedirect() {
   return <Navigate to={user.role === "admin" ? "/admin" : "/intern"} replace />;
 }
 
-function AnimatedOutlet() {
-  const { pathname } = useLocation();
-  return (
-    <div key={pathname} className="animate-page-enter">
-      <Outlet />
-    </div>
-  );
-}
-
 function GuestRoute() {
   const { user, isLoading } = useAuth();
   if (isLoading) return <FullPageLoader />;
@@ -47,7 +37,7 @@ function GuestRoute() {
       <Navigate to={user.role === "admin" ? "/admin" : "/intern"} replace />
     );
   }
-  return <AnimatedOutlet />;
+  return <Outlet />;
 }
 
 function ProtectedRoute({ allowedRole }: { allowedRole: UserRole }) {
@@ -60,7 +50,7 @@ function ProtectedRoute({ allowedRole }: { allowedRole: UserRole }) {
       <Navigate to={user.role === "admin" ? "/admin" : "/intern"} replace />
     );
   }
-  return <AnimatedOutlet />;
+  return <Outlet />;
 }
 
 function PortalPlaceholder({ title }: { title: string }) {
