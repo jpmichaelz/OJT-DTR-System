@@ -104,6 +104,7 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ---
 
+<!--
 ## 3. Phase 2 — Registration Approval and Intern Records (finished)
 
 **Objective:** Admin reviews registrations and manages intern records.
@@ -129,10 +130,11 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 - Audit record created on approve, reject, and hours change. (finished)
 
 **Approval gate 2.**
+-->
 
 ---
 
-## 4. Phase 3 — Schedules, Arrangements, and Audit Base
+## 4. Phase 3 — Schedules, Arrangements, and Audit Base (finished)
 
 **Objective:** Working schedule is configurable, versioned, and never rewrites history. Audit log exists.
 
@@ -140,25 +142,25 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ### Backend tasks
 
-1. Migration: `work_schedules` (`name`, `effective_from`, `working_days`, `morning_in_opens`, `morning_in_late_after`, `morning_out_opens`, `afternoon_in_opens`, `afternoon_in_late_after`, `afternoon_out_opens`, `day_closes`, `grace_minutes`, `required_minutes_per_day`, `max_minutes_per_day`, `created_by`).
-2. Migration: `attendance_arrangements` (`intern_profile_id`, `work_date`, `arrangement`, `reason`, `set_by`; unique on `intern_profile_id` + `work_date`).
-3. Migration: `audit_logs` (`user_id`, `action`, `subject_type`, `subject_id`, `old_values` JSON, `new_values` JSON, `reason`, `ip_address`, `created_at`). No update or delete routes exist for this table.
-4. `ScheduleService`: creating a new version sets `effective_from`; lookups resolve the version for a given date.
-5. `AuditLogger` service used everywhere an admin action happens.
-6. Endpoints: `GET|POST /api/v1/admin/schedules`, `GET /api/v1/admin/audit-logs` (read-only).
-7. Endpoint: set arrangement for a date or date range.
-8. Seeder: initial example schedule (values marked as examples).
+1. Migration: `work_schedules` (`name`, `effective_from`, `working_days`, `morning_in_opens`, `morning_in_late_after`, `morning_out_opens`, `afternoon_in_opens`, `afternoon_in_late_after`, `afternoon_out_opens`, `day_closes`, `grace_minutes`, `required_minutes_per_day`, `max_minutes_per_day`, `created_by`). (finished)
+2. Migration: `attendance_arrangements` (`intern_profile_id`, `work_date`, `arrangement`, `reason`, `set_by`; unique on `intern_profile_id` + `work_date`). (finished)
+3. Migration: `audit_logs` (`user_id`, `action`, `subject_type`, `subject_id`, `old_values` JSON, `new_values` JSON, `reason`, `ip_address`, `created_at`). No update or delete routes exist for this table. (finished)
+4. `ScheduleService`: creating a new version sets `effective_from`; lookups resolve the version for a given date. (finished)
+5. `AuditLogger` service used everywhere an admin action happens. (finished)
+6. Endpoints: `GET|POST /api/v1/admin/schedules`, `GET /api/v1/admin/audit-logs` (read-only). (finished)
+7. Endpoint: set arrangement for a date or date range. (finished)
+8. Seeder: initial example schedule (values marked as examples). (finished)
 
 ### Frontend tasks
 
-1. Schedule configuration page with version history (read-only list of past versions).
-2. Arrangement dialog on the attendance page (Full Day, Morning Only, Afternoon Only).
-3. Audit log page: filter by action, date, and admin; read-only.
+1. Schedule configuration page with version history (read-only list of past versions). (finished)
+2. Arrangement dialog on the attendance page (Full Day, Morning Only, Afternoon Only). (finished)
+3. Audit log page: filter by action, date, and admin; read-only. (finished)
 
 ### Tests
 
-- Changing schedule does not alter the version used for a past date.
-- Audit log has no update or delete routes (test asserts 404 or 405).
+- Changing schedule does not alter the version used for a past date. (finished)
+- Audit log has no update or delete routes (test asserts 404 or 405). (finished)
 
 **Approval gate 3.**
 

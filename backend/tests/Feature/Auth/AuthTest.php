@@ -136,3 +136,93 @@ it('blocks authenticated requests when account is no longer active', function ()
         ->assertForbidden()
         ->assertJsonPath('account_status', AccountStatus::Disabled->value);
 });
+
+it('rate limits login attempts per email and IP address', function (): void {
+    User::factory()->intern()->create([
+        'email' => 'victim@example.com',
+        'password' => 'Secret123!',
+        'account_status' => AccountStatus::Active,
+    ]);
+
+    for ($i = 0; $i < 5; $i++) {
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'victim@example.com',
+            'password' => 'WrongPassword1!',
+        ])->assertUnprocessable();
+    }
+
+    $this->postJson('/api/v1/auth/login', [
+        'email' => 'victim@example.com',
+        'password' => 'WrongPassword1!',
+    ])
+        ->assertTooManyRequests()
+        ->assertJsonStructure(['message', 'retry_after'])
+        ->assertHeader('Retry-After');
+
+    // A different email from the same IP is not blocked by the per-email bucket.
+    $this->postJson('/api/v1/auth/login', [
+        'email' => 'other@example.com',
+        'password' => 'WrongPassword1!',
+    ])->assertUnprocessable();
+});
+
+it('rate limits registration attempts per email and IP address', function (): void {
+    for ($i = 0; $i < 3; $i++) {
+        $this->postJson('/api/v1/auth/register', [
+            'email' => 'spammer@example.com',
+        ])->assertUnprocessable();
+    }
+
+    $this->postJson('/api/v1/auth/register', [
+        'email' => 'spammer@example.com',
+    ])
+        ->assertTooManyRequests()
+        ->assertJsonStructure(['message', 'retry_after'])
+        ->assertHeader('Retry-After');
+});
+
+it('writes audit logs for failed and succeeded admin logins and includes security headers', function (): void {
+    $admin = User::factory()->admin()->create([
+        'email' => 'sec-admin@dswd.gov.ph',
+        'password' => 'AdminPass123!',
+    ]);
+
+    $this->postJson('/api/v1/auth/login', [
+        'email' => 'sec-admin@dswd.gov.ph',
+        'password' => 'WrongPass123!',
+    ])
+        ->assertUnprocessable()
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+    $this->postJson('/api/v1/auth/login', [
+        'email' => 'sec-admin@dswd.gov.ph',
+        'password' => 'AdminPass123!',
+    ])->assertOk();
+
+    expect(\App\Models\AuditLog::query()->where('action', 'auth.admin_login_failed')->where('subject_id', $admin->id)->exists())->toBeTrue();
+    expect(\App\Models\AuditLog::query()->where('action', 'auth.admin_login_succeeded')->where('subject_id', $admin->id)->exists())->toBeTrue();
+});
+
+it('expires sanctum tokens after the configured expiration window', function (): void {
+    expect(config('sanctum.expiration'))->toBe(480);
+
+    $user = User::factory()->intern()->create([
+        'email' => 'expiring@example.com',
+        'password' => 'Secret123!',
+        'account_status' => AccountStatus::Active,
+    ]);
+
+    $token = $this->postJson('/api/v1/auth/login', [
+        'email' => 'expiring@example.com',
+        'password' => 'Secret123!',
+    ])->assertOk()->json('token');
+
+    // Travel past the 480-minute Sanctum expiration window.
+    $this->travel(481)->minutes();
+
+    $this->withToken($token)
+        ->getJson('/api/v1/auth/me')
+        ->assertUnauthorized();
+});

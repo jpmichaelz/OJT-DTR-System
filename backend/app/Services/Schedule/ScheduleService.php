@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Schedule;
+
+use App\Models\User;
+use App\Models\WorkSchedule;
+use App\Services\AuditLogger;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+
+class ScheduleService
+{
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
+    /**
+     * List all schedule versions ordered by effective date descending.
+     *
+     * @return LengthAwarePaginator<int, WorkSchedule>
+     */
+    public function list(int $perPage = 15): LengthAwarePaginator
+    {
+        return WorkSchedule::query()
+            ->with('creator')
+            ->orderByDesc('effective_from')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Resolve the schedule version that applies to a given Asia/Manila date.
+     */
+    public function resolveForDate(CarbonInterface|string $date): ?WorkSchedule
+    {
+        return WorkSchedule::query()
+            ->effectiveOn($date)
+            ->first();
+    }
+
+    /**
+     * Resolve the schedule version effective today in Asia/Manila.
+     */
+    public function resolveCurrent(): ?WorkSchedule
+    {
+        return $this->resolveForDate(CarbonImmutable::now('Asia/Manila')->toDateString());
+    }
+
+    /**
+     * Create a new immutable schedule version and record an audit log entry.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function createVersion(array $data, User $admin, ?string $ipAddress = null): WorkSchedule
+    {
+        return DB::transaction(function () use ($data, $admin, $ipAddress): WorkSchedule {
+            // Normalize working days to sorted unique ISO-8601 weekday integers.
+            $workingDays = array_values(array_unique(array_map('intval', $data['working_days'])));
+            sort($workingDays);
+
+            $schedule = WorkSchedule::create([
+                'name' => trim((string) $data['name']),
+                'effective_from' => (string) $data['effective_from'],
+                'working_days' => implode(',', $workingDays),
+                'morning_in_opens' => $this->normalizeTime((string) $data['morning_in_opens']),
+                'morning_in_late_after' => $this->normalizeTime((string) $data['morning_in_late_after']),
+                'morning_out_opens' => $this->normalizeTime((string) $data['morning_out_opens']),
+                'afternoon_in_opens' => $this->normalizeTime((string) $data['afternoon_in_opens']),
+                'afternoon_in_late_after' => $this->normalizeTime((string) $data['afternoon_in_late_after']),
+                'afternoon_out_opens' => $this->normalizeTime((string) $data['afternoon_out_opens']),
+                'day_closes' => $this->normalizeTime((string) $data['day_closes']),
+                'grace_minutes' => (int) $data['grace_minutes'],
+                'required_minutes_per_day' => (int) $data['required_minutes_per_day'],
+                'max_minutes_per_day' => isset($data['max_minutes_per_day']) ? (int) $data['max_minutes_per_day'] : null,
+                'created_by' => $admin->id,
+            ]);
+
+            $this->auditLogger->log(
+                actor: $admin,
+                action: 'schedule.created',
+                subject: $schedule,
+                oldValues: null,
+                newValues: [
+                    'name' => $schedule->name,
+                    'effective_from' => $schedule->effective_from->toDateString(),
+                    'working_days' => $workingDays,
+                    'required_minutes_per_day' => $schedule->required_minutes_per_day,
+                    'max_minutes_per_day' => $schedule->max_minutes_per_day,
+                    'grace_minutes' => $schedule->grace_minutes,
+                ],
+                reason: isset($data['reason']) ? (string) $data['reason'] : null,
+                ipAddress: $ipAddress,
+            );
+
+            return $schedule->load('creator');
+        });
+    }
+
+    private function normalizeTime(string $time): string
+    {
+        return strlen($time) === 5 ? $time.':00' : $time;
+    }
+}

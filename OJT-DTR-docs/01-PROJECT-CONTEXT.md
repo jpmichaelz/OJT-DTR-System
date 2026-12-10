@@ -451,17 +451,17 @@ backend only through the HTTP API.
 
 These must be resolved before the relevant phase begins. Do not assume answers.
 
-| ID  | Decision                                                                                                                              | Needed by |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| D1  | **Resolved:** Sanctum Bearer token (`personal_access_tokens`, `Authorization: Bearer <token>`). | Phase 1   |
-| D2  | Late rule: exact grace period and how late time is treated                                                                            | Phase 4   |
-| D3  | Make-up rule: how extra hours are required when an intern arrives late (for example, 8:30 AM in and 7:30 PM out example)              | Phase 4   |
-| D4  | Daily required hours and working days (Mon–Fri? Saturdays?)                                                                           | Phase 3   |
+| ID  | Decision                                                                                                                                                                                                     | Needed by |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| D1  | **Resolved:** Sanctum Bearer token (`personal_access_tokens`, `Authorization: Bearer <token>`).                                                                                                              | Phase 1   |
+| D2  | Late rule: exact grace period and how late time is treated                                                                                                                                                   | Phase 4   |
+| D3  | Make-up rule: how extra hours are required when an intern arrives late (for example, 8:30 AM in and 7:30 PM out example)                                                                                     | Phase 4   |
+| D4  | **Resolved:** Default compressed workweek `Mon–Thu` (admin-configurable to include Fri, etc.), `10 hours/day` (`600` min), flex window `7:00–8:00 AM` to `12:00 PM` and `1:00 PM` to `6:00–7:00 PM`.         | Phase 3   |
 | D5  | **Resolved:** Nager.Date free JSON API (`https://date.nager.at/api/v3/PublicHolidays/{year}/PH`), monthly auto-check + manual admin check button, plus manual admin holiday entry. All-intern scope for MVP. | Phase 9   |
-| D6  | QR payload format: plain random token vs. signed token                                                                                | Phase 2   |
-| D7  | ID card print size and template defaults                                                                                              | Phase 9   |
-| D8  | Whether the scanner page must work during a network outage                                                                            | Phase 4   |
-| D9  | Whether interns can request correction of their own missing record (note: intern cannot modify records; this would be a request only) | Phase 6   |
+| D6  | QR payload format: plain random token vs. signed token                                                                                                                                                       | Phase 2   |
+| D7  | ID card print size and template defaults                                                                                                                                                                     | Phase 9   |
+| D8  | Whether the scanner page must work during a network outage                                                                                                                                                   | Phase 4   |
+| D9  | Whether interns can request correction of their own missing record (note: intern cannot modify records; this would be a request only)                                                                        | Phase 6   |
 
 ---
 

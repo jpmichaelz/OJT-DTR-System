@@ -10,12 +10,16 @@ use App\Enums\UserRole;
 use App\Exceptions\Auth\AccountNotApprovedException;
 use App\Models\InternProfile;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthService
 {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
     /**
      * @param  array<string, mixed>  $data
      */
@@ -60,11 +64,22 @@ class AuthService
      * @throws AccountNotApprovedException
      * @throws ValidationException
      */
-    public function login(string $email, string $password): array
+    public function login(string $email, string $password, ?string $ipAddress = null): array
     {
         $user = User::where('email', $email)->first();
 
         if (! $user || ! Hash::check($password, $user->password)) {
+            // Audit failed login attempts targeting admin accounts for security visibility.
+            if ($user?->isAdmin()) {
+                $this->auditLogger->log(
+                    actor: null,
+                    action: 'auth.admin_login_failed',
+                    subject: $user,
+                    reason: 'Invalid credentials',
+                    ipAddress: $ipAddress,
+                );
+            }
+
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
@@ -75,6 +90,15 @@ class AuthService
         }
 
         $token = $user->createToken('web')->plainTextToken;
+
+        if ($user->isAdmin()) {
+            $this->auditLogger->log(
+                actor: $user,
+                action: 'auth.admin_login_succeeded',
+                subject: $user,
+                ipAddress: $ipAddress,
+            );
+        }
 
         return [
             'user' => $user->load('internProfile'),

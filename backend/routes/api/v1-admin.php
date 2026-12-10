@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\Admin\ArrangementController;
+use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\InternController;
 use App\Http\Controllers\Api\V1\Admin\RegistrationController;
+use App\Http\Controllers\Api\V1\Admin\ScheduleController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')
@@ -17,4 +20,13 @@ Route::prefix('admin')
         Route::get('/interns/{intern}', [InternController::class, 'show']);
         Route::patch('/interns/{intern}', [InternController::class, 'update']);
         Route::patch('/interns/{intern}/status', [InternController::class, 'updateStatus']);
+
+        Route::get('/schedules', [ScheduleController::class, 'index']);
+        Route::post('/schedules', [ScheduleController::class, 'store']);
+
+        Route::get('/arrangements', [ArrangementController::class, 'index']);
+        Route::post('/arrangements', [ArrangementController::class, 'store']);
+
+        // Append-only audit log: read-only endpoint only (no update or delete routes).
+        Route::get('/audit-logs', [AuditLogController::class, 'index']);
     });

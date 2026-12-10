@@ -13,9 +13,12 @@ import { ADMIN_NAV_ITEMS } from "@/components/layout/navItems";
 import { LoadingAnimation } from "@/components/Loader/LoadingAnimation";
 import { Button } from "@/components/ui/button";
 import { AdminDashboardPage } from "@/features/admin/dashboard/AdminDashboardPage";
+import { AttendancePage } from "@/features/admin/attendance/AttendancePage";
+import { AuditLogsPage } from "@/features/admin/audit/AuditLogsPage";
 import { InternDetailPage } from "@/features/admin/interns/InternDetailPage";
 import { InternsPage } from "@/features/admin/interns/InternsPage";
 import { RegistrationsPage } from "@/features/admin/registrations/RegistrationsPage";
+import { SchedulesPage } from "@/features/admin/schedules/SchedulesPage";
 import { SettingsPage } from "@/features/admin/settings/SettingsPage";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { PendingApproval } from "@/features/auth/pages/PendingApproval";
@@ -120,6 +123,9 @@ export const appRoutes: RouteObject[] = [
               { path: "registrations", element: <RegistrationsPage /> },
               { path: "interns", element: <InternsPage /> },
               { path: "interns/:id", element: <InternDetailPage /> },
+              { path: "attendance", element: <AttendancePage /> },
+              { path: "schedules", element: <SchedulesPage /> },
+              { path: "audit-logs", element: <AuditLogsPage /> },
               { path: "settings", element: <SettingsPage /> },
             ],
           },

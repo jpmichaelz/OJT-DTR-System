@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { ApproveModal } from "./ApproveModal";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
 import { RowActionsMenu } from "@/components/common/RowActionsMenu";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -505,22 +506,9 @@ export function RegistrationsPage() {
         />
       </section>
 
-      <ConfirmDialog
+      <ApproveModal
         open={approveTarget !== null}
-        title="Approve registration"
-        description={
-          approveTarget ? (
-            <>
-              Approve{" "}
-              <span className="font-medium text-foreground">
-                {approveTarget.name}
-              </span>{" "}
-              ({approveTarget.email})? Their account will become active and an
-              intern code will be assigned.
-            </>
-          ) : null
-        }
-        confirmLabel="Approve intern"
+        applicant={approveTarget}
         isPending={approveMutation.isPending}
         error={actionError}
         onCancel={() => {
