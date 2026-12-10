@@ -137,4 +137,45 @@ describe("AuthProvider", () => {
     });
     expect(getAuthToken()).toBeNull();
   });
+
+  it("shows LoadingAnimation overlay while logging out", async () => {
+    const user = userEvent.setup();
+    setAuthToken("active-token");
+
+    let resolveLogout!: (response: Response) => void;
+    const logoutPromise = new Promise<Response>((resolve) => {
+      resolveLogout = resolve;
+    });
+
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: mockUser }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockReturnValueOnce(logoutPromise);
+
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("authenticated")).toHaveTextContent("true");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Logout" }));
+
+    expect(await screen.findByText("Signing out...")).toBeInTheDocument();
+
+    resolveLogout(
+      new Response(JSON.stringify({ message: "Logged out successfully." }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("Signing out...")).not.toBeInTheDocument();
+    });
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("false");
+  });
 });

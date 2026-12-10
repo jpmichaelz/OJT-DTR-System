@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { LoadingAnimation } from "@/components/Loader/LoadingAnimation";
 import {
   clearAuthToken,
   getAuthToken,
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(() =>
     Boolean(getAuthToken()),
   );
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const refreshUser = useCallback(async (): Promise<User | null> => {
     if (!getAuthToken()) {
@@ -78,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async (): Promise<void> => {
+    setIsLoggingOut(true);
     try {
       if (getAuthToken()) {
         await authApi.logout();
@@ -88,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearAuthToken();
       setUser(null);
       queryClient.clear();
+      setIsLoggingOut(false);
     }
   }, [queryClient]);
 
@@ -103,7 +107,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, isLoading, login, logout, refreshUser],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      {isLoggingOut && <LoadingAnimation overlay label="Signing out..." />}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthContextValue {

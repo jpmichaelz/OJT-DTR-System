@@ -1,11 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Clock, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import dswdLogo from "@/assets/images/DSWD-logo.png";
 import loginBg from "@/assets/images/login-bg.jpg";
 import { useAuth } from "@/app/providers/AuthProvider";
+import { LoadingAnimation } from "@/components/Loader/LoadingAnimation";
 import { Button } from "@/components/ui/button";
 import { loginSchema, type LoginFormValues } from "@/features/auth/schemas";
 import { ApiError } from "@/lib/api/errors";
@@ -17,10 +18,8 @@ export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
-  const [serverError, setServerError] = useState<{
-    message: string;
-    isPending?: boolean;
-  } | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const {
     register,
@@ -35,26 +34,33 @@ export function LoginPage() {
     setServerError(null);
     try {
       const user = await login(values);
+      setIsRedirecting(true);
       navigate(user.role === "admin" ? "/admin" : "/intern", {
         replace: true,
         viewTransition: true,
       });
     } catch (error) {
       if (error instanceof ApiError) {
-        setServerError({
-          message: error.message,
-          isPending: error.accountStatus === "pending",
-        });
+        if (error.accountStatus === "pending") {
+          setIsRedirecting(true);
+          navigate("/pending-approval", {
+            state: { email: values.email },
+            viewTransition: true,
+          });
+          return;
+        }
+        setServerError(error.message);
       } else {
-        setServerError({
-          message: "Unable to reach the server. Please try again.",
-        });
+        setServerError("Unable to reach the server. Please try again.");
       }
     }
   };
 
+  const showLoader = isSubmitting || isRedirecting;
+
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#172554] px-4 py-6">
+      {showLoader && <LoadingAnimation overlay label="Signing in..." />}
       {/* Full-bleed background photo */}
       <img
         src={loginBg}
@@ -119,18 +125,10 @@ export function LoginPage() {
           {serverError && (
             <div
               role="alert"
-              className={`mb-3 flex items-start gap-2 rounded-lg border p-2 text-xs ${
-                serverError.isPending
-                  ? "border-amber-200 bg-amber-50 text-amber-900"
-                  : "border-red-200 bg-red-50 text-red-800"
-              }`}
+              className="mb-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-800"
             >
-              {serverError.isPending ? (
-                <Clock className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
-              ) : (
-                <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-600" />
-              )}
-              <span>{serverError.message}</span>
+              <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-600" />
+              <span>{serverError}</span>
             </div>
           )}
 
@@ -202,9 +200,9 @@ export function LoginPage() {
             <Button
               type="submit"
               className="mt-1 w-full"
-              disabled={isSubmitting}
+              disabled={showLoader}
             >
-              {isSubmitting ? (
+              {showLoader ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
                   Signing in...

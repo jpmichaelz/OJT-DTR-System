@@ -45,7 +45,7 @@ describe("Auth pages and route guards", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("shows pending approval alert when backend returns 403 pending", async () => {
+  it("navigates to pending approval page when backend returns 403 pending", async () => {
     const user = userEvent.setup();
 
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
@@ -67,9 +67,12 @@ describe("Auth pages and route guards", () => {
     await user.type(screen.getByLabelText(/^password$/i), "secret1234");
     await user.click(screen.getByRole("button", { name: /sign in/i }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Your registration is pending administrator approval.",
-    );
+    expect(
+      await screen.findByRole("heading", {
+        name: "Your registration is pending approval.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("pending@example.com")).toBeInTheDocument();
   });
 
   it("redirects admin to /admin and intern to /intern after login", async () => {
@@ -101,7 +104,7 @@ describe("Auth pages and route guards", () => {
     await user.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(
-      await screen.findByRole("heading", { name: "Admin Dashboard" }),
+      await screen.findByRole("heading", { name: "Hi DSWD Admin" }),
     ).toBeInTheDocument();
   });
 

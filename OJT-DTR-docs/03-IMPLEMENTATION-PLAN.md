@@ -104,29 +104,29 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ---
 
-## 3. Phase 2 — Registration Approval and Intern Records
+## 3. Phase 2 — Registration Approval and Intern Records (finished)
 
 **Objective:** Admin reviews registrations and manages intern records.
 
 ### Backend tasks
 
-1. `GET /api/v1/admin/registrations` (filter by status).
-2. `POST /api/v1/admin/registrations/{user}/approve` and `/reject`. Both write to the audit log.
-3. `GET /api/v1/admin/interns` with search and pagination.
-4. `GET|PATCH /api/v1/admin/interns/{intern}`. Editing `ojt_required_hours` is allowed; it is audit-logged with old and new values.
-5. Intern status change endpoint (Ongoing, Completed is automatic; admin can deactivate account).
-6. Services: `RegistrationService` (approve and reject logic), `InternService`.
+3. `GET /api/v1/admin/registrations` (filter by status). (finished)
+4. `POST /api/v1/admin/registrations/{user}/approve` and `/reject`. Both write to the audit log. (finished)
+5. `GET /api/v1/admin/interns` with search and pagination. (finished)
+6. `GET|PATCH /api/v1/admin/interns/{intern}`. Editing `ojt_required_hours` is allowed; it is audit-logged with old and new values. (finished)
+7. Intern status change endpoint (Ongoing, Completed is automatic; admin can deactivate account). (finished)
+8. Services: `RegistrationService` (approve and reject logic), `InternService`. (finished)
 
 ### Frontend tasks
 
-1. Admin registrations page: table, status tabs, approve and reject with confirm dialog.
-2. Admin interns list and intern detail page (edit profile fields).
-3. Empty states and error handling using the shared `DataTable` and `EmptyState`.
+4. Admin registrations page: table, status tabs, approve and reject with confirm dialog. (finished)
+5. Admin interns list and intern detail page (edit profile fields). (finished)
+6. Empty states and error handling using the shared `DataTable` and `EmptyState`. (finished)
 
 ### Tests
 
-- Approve sets status and creates QR-ready state; reject does not allow login.
-- Audit record created on approve, reject, and hours change.
+- Approve sets status and creates QR-ready state; reject does not allow login. (finished)
+- Audit record created on approve, reject, and hours change. (finished)
 
 **Approval gate 2.**
 

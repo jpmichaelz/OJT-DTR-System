@@ -1,24 +1,41 @@
-import { Loader2, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
+import { Suspense } from "react";
 import {
   createBrowserRouter,
   Navigate,
   Outlet,
+  useNavigation,
   type RouteObject,
 } from "react-router-dom";
 import { useAuth } from "@/app/providers/AuthProvider";
+import { AppShell } from "@/components/layout/AppShell";
+import { ADMIN_NAV_ITEMS } from "@/components/layout/navItems";
+import { LoadingAnimation } from "@/components/Loader/LoadingAnimation";
 import { Button } from "@/components/ui/button";
+import { AdminDashboardPage } from "@/features/admin/dashboard/AdminDashboardPage";
+import { InternDetailPage } from "@/features/admin/interns/InternDetailPage";
+import { InternsPage } from "@/features/admin/interns/InternsPage";
+import { RegistrationsPage } from "@/features/admin/registrations/RegistrationsPage";
+import { SettingsPage } from "@/features/admin/settings/SettingsPage";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
+import { PendingApproval } from "@/features/auth/pages/PendingApproval";
 import { RegisterPage } from "@/features/auth/pages/RegisterPage";
 import type { UserRole } from "@/types/auth";
 
 function FullPageLoader() {
+  return <LoadingAnimation fullScreen label="Loading session..." />;
+}
+
+function RootLayout() {
+  const navigation = useNavigation();
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin text-primary" />
-        Loading session...
-      </div>
-    </main>
+    <Suspense fallback={<LoadingAnimation fullScreen label="Loading..." />}>
+      {navigation.state !== "idle" && (
+        <LoadingAnimation overlay label="Loading..." />
+      )}
+      <Outlet />
+    </Suspense>
   );
 }
 
@@ -80,29 +97,47 @@ function PortalPlaceholder({ title }: { title: string }) {
 }
 
 export const appRoutes: RouteObject[] = [
-  { path: "/", element: <RoleRedirect /> },
   {
-    element: <GuestRoute />,
+    element: <RootLayout />,
     children: [
-      { path: "/login", element: <LoginPage /> },
-      { path: "/register", element: <RegisterPage /> },
+      { path: "/", element: <RoleRedirect /> },
+      {
+        element: <GuestRoute />,
+        children: [
+          { path: "/login", element: <LoginPage /> },
+          { path: "/register", element: <RegisterPage /> },
+          { path: "/pending-approval", element: <PendingApproval /> },
+        ],
+      },
+      {
+        path: "/admin",
+        element: <ProtectedRoute allowedRole="admin" />,
+        children: [
+          {
+            element: <AppShell navItems={ADMIN_NAV_ITEMS} />,
+            children: [
+              { index: true, element: <AdminDashboardPage /> },
+              { path: "registrations", element: <RegistrationsPage /> },
+              { path: "interns", element: <InternsPage /> },
+              { path: "interns/:id", element: <InternDetailPage /> },
+              { path: "settings", element: <SettingsPage /> },
+            ],
+          },
+        ],
+      },
+      {
+        path: "/intern",
+        element: <ProtectedRoute allowedRole="intern" />,
+        children: [
+          {
+            index: true,
+            element: <PortalPlaceholder title="Intern Dashboard" />,
+          },
+        ],
+      },
+      { path: "*", element: <Navigate to="/" replace /> },
     ],
   },
-  {
-    path: "/admin",
-    element: <ProtectedRoute allowedRole="admin" />,
-    children: [
-      { index: true, element: <PortalPlaceholder title="Admin Dashboard" /> },
-    ],
-  },
-  {
-    path: "/intern",
-    element: <ProtectedRoute allowedRole="intern" />,
-    children: [
-      { index: true, element: <PortalPlaceholder title="Intern Dashboard" /> },
-    ],
-  },
-  { path: "*", element: <Navigate to="/" replace /> },
 ];
 
 export const router = createBrowserRouter(appRoutes);

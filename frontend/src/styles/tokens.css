@@ -1,16 +1,18 @@
 /* DSWD OJT DTR System — Design Tokens (01-PROJECT-CONTEXT.md §14) */
 :root {
-  /* Brand & surface palette */
+  /* Brand & surface palette — cool slate-blue canvas with crisp white surfaces */
   --dswd-primary: #003da5;
   --dswd-navy: #172554;
   --dswd-red: #ce1126;
   --dswd-yellow: #fcd116;
-  --dswd-bg: #f4f7fc;
+  --dswd-bg: #eef2f8;
+  --dswd-chrome: #ffffff;
   --dswd-surface: #ffffff;
-  --dswd-text-secondary: #64748b;
-  --dswd-border: #e2e8f0;
+  --dswd-text-secondary: #526075;
+  --dswd-border: #dce3ee;
   --dswd-active-bg: #e8f0ff;
   --dswd-sidebar-text: #334155;
+  --surface-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
 
   /* Status colors */
   --status-success: #16a34a;
@@ -30,7 +32,7 @@
   --primary-foreground: #ffffff;
   --secondary: var(--dswd-surface);
   --secondary-foreground: var(--dswd-navy);
-  --muted: #eef2f9;
+  --muted: #f1f3f6;
   --muted-foreground: var(--dswd-text-secondary);
   --accent: var(--dswd-active-bg);
   --accent-foreground: var(--dswd-primary);
@@ -38,10 +40,10 @@
   --border: var(--dswd-border);
   --input: var(--dswd-border);
   --ring: var(--dswd-primary);
-  --radius: 0.75rem;
+  --radius: 0.45rem;
 
-  /* Sidebar (white, not blue) */
-  --sidebar: var(--dswd-surface);
+  /* Sidebar & chrome (crisp white per §14, contrasted by cool slate-blue canvas) */
+  --sidebar: #ffffff;
   --sidebar-foreground: var(--dswd-sidebar-text);
   --sidebar-primary: var(--dswd-primary);
   --sidebar-primary-foreground: #ffffff;

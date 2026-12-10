@@ -14,6 +14,7 @@ import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import dswdLogo from "@/assets/images/DSWD-logo.png";
 import registerIllustration from "@/assets/images/register-illustration.svg";
+import { LoadingAnimation } from "@/components/Loader/LoadingAnimation";
 import { Button } from "@/components/ui/button";
 import { PendingApproval } from "@/features/auth/pages/PendingApproval";
 import {
@@ -78,6 +79,7 @@ export function RegisterPage() {
     handleSubmit,
     setError,
     trigger,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -97,6 +99,19 @@ export function RegisterPage() {
       password_confirmation: "",
     },
   });
+
+  const passwordValue = watch("password", "");
+  const confirmPasswordValue = watch("password_confirmation", "");
+  const passwordRequirements = [
+    {
+      label: "At least 8 characters",
+      met: passwordValue.length >= 8,
+    },
+    {
+      label: "Passwords match",
+      met: passwordValue.length > 0 && passwordValue === confirmPasswordValue,
+    },
+  ];
 
   const handleNext = async () => {
     setServerError(null);
@@ -154,10 +169,22 @@ export function RegisterPage() {
 
   return (
     <main className="flex min-h-screen flex-col bg-white lg:h-screen lg:flex-row lg:overflow-hidden">
+      {isSubmitting && (
+        <LoadingAnimation overlay label="Submitting registration..." />
+      )}
       {/* Left 50% — Uncontainerized 2-Step Registration Form */}
       <section className="grid flex-1 grid-rows-[auto_1fr_auto] bg-white lg:h-full lg:w-1/2 lg:flex-none lg:overflow-y-auto">
-        {/* Top bar with official DSWD logo directly on white */}
-        <header className="flex items-center justify-center px-6 pt-6 sm:px-8 lg:px-10">
+        {/* Top bar with back link and official DSWD logo */}
+        <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-6 pt-6 sm:px-8 lg:px-10">
+          <Link
+            to="/login"
+            viewTransition
+            aria-label="Back to sign in"
+            className="inline-flex items-center gap-1.5 justify-self-start rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:text-[13px]"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            <span>Back</span>
+          </Link>
           <img
             src={dswdLogo}
             alt="Department of Social Welfare and Development"
@@ -577,6 +604,37 @@ export function RegisterPage() {
                       )}
                     </div>
                   </div>
+
+                  <ul
+                    aria-label="Password requirements"
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]"
+                  >
+                    {passwordRequirements.map((req) => (
+                      <li
+                        key={req.label}
+                        data-met={req.met}
+                        className={`inline-flex items-center gap-1.5 transition-colors ${
+                          req.met
+                            ? "font-medium text-emerald-700"
+                            : "text-slate-500"
+                        }`}
+                      >
+                        {req.met ? (
+                          <Check
+                            aria-hidden="true"
+                            className="size-3 text-emerald-600"
+                            strokeWidth={2.5}
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="size-3 rounded-full border border-slate-300"
+                          />
+                        )}
+                        <span>{req.label}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
 
