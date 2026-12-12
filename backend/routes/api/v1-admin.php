@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\InternController;
 use App\Http\Controllers\Api\V1\Admin\QrCodeController;
 use App\Http\Controllers\Api\V1\Admin\RegistrationController;
+use App\Http\Controllers\Api\V1\Admin\ScannerController;
 use App\Http\Controllers\Api\V1\Admin\ScheduleController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,8 @@ Route::prefix('admin')
         Route::get('/interns/{intern}/id-card', [QrCodeController::class, 'idCard']);
         Route::post('/interns/{intern}/qr/replace', [QrCodeController::class, 'replace']);
         Route::post('/interns/{intern}/qr/revoke', [QrCodeController::class, 'revoke']);
+
+        Route::post('/scanner/scan', [ScannerController::class, 'scan']);
 
         Route::get('/schedules', [ScheduleController::class, 'index']);
         Route::post('/schedules', [ScheduleController::class, 'store']);

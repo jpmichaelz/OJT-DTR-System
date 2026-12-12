@@ -12,7 +12,7 @@ import {
 import { Fragment, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
-import dswdLogo from "@/assets/images/DSWD-logo.png";
+import dswdLogo from "@/assets/dswd-ojt-dtr-horizontal-logo.svg";
 import registerIllustration from "@/assets/images/register-illustration.svg";
 import { LoadingAnimation } from "@/components/Loader/LoadingAnimation";
 import { Button } from "@/components/ui/button";
@@ -188,7 +188,7 @@ export function RegisterPage() {
           <img
             src={dswdLogo}
             alt="Department of Social Welfare and Development"
-            className="h-8 w-auto object-contain sm:h-9"
+            className="h-11 w-auto object-contain sm:h-12"
           />
         </header>
 

@@ -1,4 +1,4 @@
-import dswdLogo from '@/assets/images/DSWD-logo.png'
+import dswdLogo from '@/assets/dswd-ojt-dtr-horizontal-logo.svg'
 import { QrCodeDisplay } from '@/components/common/QrCodeDisplay'
 import { cn } from '@/lib/utils'
 import type { IdCardData } from '@/types/qr'
@@ -29,11 +29,11 @@ export function InternIdCardPreview({
       {/* DSWD agency header band */}
       <div className="bg-[var(--dswd-navy)] px-5 py-4 text-white">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white p-1.5">
+          <div className="flex h-10 shrink-0 items-center justify-center rounded-lg bg-white px-2 py-1.5">
             <img
               src={dswdLogo}
               alt="DSWD Logo"
-              className="h-full w-full object-contain"
+              className="h-full w-auto object-contain"
             />
           </div>
           <div className="min-w-0">

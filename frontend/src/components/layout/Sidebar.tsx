@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { NavLink, matchPath, useLocation, useNavigate } from "react-router-dom";
-import dswdLogo from "@/assets/images/DSWD-logo.png";
+import dswdHorizontalLogo from "@/assets/dswd-ojt-dtr-horizontal-logo.svg";
+import dswdSquareLogo from "@/assets/dswd-ojt-dtr-logo.svg";
 import {
   isNavGroup,
   type NavGroupItem,
@@ -197,10 +198,12 @@ function SidebarContent({
         )}
       >
         <img
-          src={collapsed ? "/favicon.png" : dswdLogo}
+          src={collapsed ? dswdSquareLogo : dswdHorizontalLogo}
           alt="DSWD"
           className={
-            collapsed ? "size-8 object-contain" : "h-10 w-auto object-contain"
+            collapsed
+              ? "size-9 object-contain"
+              : "h-12 w-auto max-w-full object-contain"
           }
         />
       </div>

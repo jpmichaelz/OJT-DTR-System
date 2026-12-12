@@ -1,0 +1,28 @@
+export type AttendanceSession =
+  | 'morning_in'
+  | 'morning_out'
+  | 'afternoon_in'
+  | 'afternoon_out'
+
+export type ScanResultState =
+  | 'success'
+  | 'invalid_qr'
+  | 'not_approved'
+  | 'duplicate'
+  | 'invalid_time'
+  | 'completed'
+
+export interface ScanResult {
+  state: ScanResultState
+  message: string
+  intern_name: string | null
+  intern_code: string | null
+  session: AttendanceSession | null
+  session_label: string | null
+  action: 'Time In' | 'Time Out' | null
+  is_late: boolean | null
+  recorded_at: string | null
+  recorded_time: string | null
+  work_date: string | null
+  scan_id: number | null
+}

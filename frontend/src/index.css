@@ -181,13 +181,31 @@
   animation: hand-wave 1.5s ease-in-out 2;
 }
 
+@keyframes scanner-beam {
+  0%,
+  100% {
+    transform: translateY(12px);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(228px);
+    opacity: 1;
+  }
+}
+
+.animate-scanner-beam {
+  animation: scanner-beam 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root),
   .animate-stepper-pulse,
   .animate-pending-ring,
   .animate-wave-bar,
-  .animate-hand-wave {
+  .animate-hand-wave,
+  .animate-scanner-beam {
     animation: none;
   }
 }

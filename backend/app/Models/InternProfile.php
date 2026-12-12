@@ -84,4 +84,12 @@ class InternProfile extends Model
     {
         return $this->hasOne(QrCode::class)->whereNull('revoked_at')->latestOfMany('issued_at');
     }
+
+    /**
+     * @return HasMany<AttendanceDay, $this>
+     */
+    public function attendanceDays(): HasMany
+    {
+        return $this->hasMany(AttendanceDay::class);
+    }
 }

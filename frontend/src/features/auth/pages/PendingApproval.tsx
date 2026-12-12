@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, Clock } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import dswdLogo from "@/assets/images/DSWD-logo.png";
+import dswdLogo from "@/assets/dswd-ojt-dtr-horizontal-logo.svg";
 import { LoadingAnimation } from "@/components/Loader/LoadingAnimation";
 
 type PendingApprovalProps = {
@@ -42,7 +42,7 @@ export function PendingApproval({ email }: PendingApprovalProps) {
             <img
               src={dswdLogo}
               alt="Department of Social Welfare and Development"
-              className="mx-auto mb-5 h-9 w-auto object-contain"
+              className="mx-auto mb-5 h-14 w-auto object-contain"
             />
 
             <LoadingAnimation

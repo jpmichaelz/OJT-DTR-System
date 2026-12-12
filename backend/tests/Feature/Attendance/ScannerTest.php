@@ -1,0 +1,300 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\AccountStatus;
+use App\Enums\AttendanceArrangement as AttendanceArrangementEnum;
+use App\Enums\AttendanceSession;
+use App\Enums\AttendanceStatus;
+use App\Enums\ScanMethod;
+use App\Enums\UserRole;
+use App\Models\AttendanceArrangement;
+use App\Models\AttendanceDay;
+use App\Models\AttendanceScan;
+use App\Models\InternProfile;
+use App\Models\QrCode;
+use App\Models\User;
+use App\Models\WorkSchedule;
+use App\Services\Attendance\ScanService;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+
+uses(RefreshDatabase::class);
+
+function createScannerAdmin(): User
+{
+    return User::factory()->create([
+        'role' => UserRole::Admin,
+        'account_status' => AccountStatus::Active,
+    ]);
+}
+
+function createScannerSchedule(User $admin, array $overrides = []): WorkSchedule
+{
+    return WorkSchedule::create(array_merge([
+        'name' => 'DSWD Compressed Mon-Thu',
+        'effective_from' => '2026-01-01',
+        'working_days' => '1,2,3,4,5',
+        'morning_in_opens' => '07:00:00',
+        'morning_in_late_after' => '08:00:00',
+        'morning_out_opens' => '12:00:00',
+        'afternoon_in_opens' => '13:00:00',
+        'afternoon_in_late_after' => '13:00:00',
+        'afternoon_out_opens' => '17:00:00',
+        'day_closes' => '20:00:00',
+        'grace_minutes' => 15,
+        'required_minutes_per_day' => 600,
+        'max_minutes_per_day' => 600,
+        'created_by' => $admin->id,
+    ], $overrides));
+}
+
+function createInternWithQr(User $admin, AccountStatus $status = AccountStatus::Active, bool $revoked = false): array
+{
+    $user = User::factory()->create([
+        'name' => 'Juan Dela Cruz',
+        'role' => UserRole::Intern,
+        'account_status' => $status,
+    ]);
+
+    $intern = InternProfile::factory()->create([
+        'user_id' => $user->id,
+        'intern_code' => 'OJT-2026-0001',
+        'approved_by' => $status === AccountStatus::Active ? $admin->id : null,
+        'approved_at' => $status === AccountStatus::Active ? now() : null,
+    ]);
+
+    $qr = QrCode::create([
+        'intern_profile_id' => $intern->id,
+        'token' => bin2hex(random_bytes(32)),
+        'issued_by' => $admin->id,
+        'issued_at' => now(),
+        'revoked_at' => $revoked ? now() : null,
+        'revoked_by' => $revoked ? $admin->id : null,
+        'revoke_reason' => $revoked ? 'ID lost' : null,
+    ]);
+
+    return [$user, $intern, $qr];
+}
+
+afterEach(function (): void {
+    Carbon::setTestNow();
+    CarbonImmutable::setTestNow();
+});
+
+it('records morning in, morning out, afternoon in, afternoon out, then completed', function (): void {
+    $admin = createScannerAdmin();
+    createScannerSchedule($admin);
+    [, $intern, $qr] = createInternWithQr($admin);
+
+    Sanctum::actingAs($admin);
+
+    // 1. Morning Time In (on time)
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 07:45:00', 'Asia/Manila'));
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'success')
+        ->assertJsonPath('data.message', 'Attendance Successfully Recorded')
+        ->assertJsonPath('data.intern_name', 'Juan Dela Cruz')
+        ->assertJsonPath('data.session', 'morning_in')
+        ->assertJsonPath('data.action', 'Time In')
+        ->assertJsonPath('data.is_late', false)
+        ->assertJsonPath('data.work_date', '2026-12-14');
+
+    // Duplicate Morning Time In returns duplicate
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 07:50:00', 'Asia/Manila'));
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'duplicate')
+        ->assertJsonPath('data.message', 'Attendance Already Recorded');
+
+    // 2. Morning Time Out
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 12:05:00', 'Asia/Manila'));
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'success')
+        ->assertJsonPath('data.session', 'morning_out')
+        ->assertJsonPath('data.action', 'Time Out');
+
+    // 3. Afternoon Time In (late: after 13:15)
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 13:20:00', 'Asia/Manila'));
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'success')
+        ->assertJsonPath('data.session', 'afternoon_in')
+        ->assertJsonPath('data.is_late', true);
+
+    // 4. Afternoon Time Out
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 18:10:00', 'Asia/Manila'));
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'success')
+        ->assertJsonPath('data.session', 'afternoon_out');
+
+    // 5. Subsequent scan returns completed
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 18:15:00', 'Asia/Manila'));
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'completed')
+        ->assertJsonPath('data.message', "Today's Attendance Completed");
+
+    expect(AttendanceScan::query()->count())->toBe(4);
+    expect(AttendanceDay::query()->where('intern_profile_id', $intern->id)->first()?->status)
+        ->toBe(AttendanceStatus::Late);
+});
+
+it('returns invalid_qr for unknown or revoked qr codes', function (): void {
+    $admin = createScannerAdmin();
+    createScannerSchedule($admin);
+    [, , $revokedQr] = createInternWithQr($admin, revoked: true);
+
+    Sanctum::actingAs($admin);
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 07:30:00', 'Asia/Manila'));
+
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => 'non-existent-token'])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'invalid_qr')
+        ->assertJsonPath('data.message', 'QR Code Not Recognized');
+
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $revokedQr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'invalid_qr')
+        ->assertJsonPath('data.message', 'QR Code Not Recognized');
+});
+
+it('returns not_approved for pending or disabled intern accounts', function (): void {
+    $admin = createScannerAdmin();
+    createScannerSchedule($admin);
+    [, , $pendingQr] = createInternWithQr($admin, status: AccountStatus::Pending);
+
+    Sanctum::actingAs($admin);
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 07:30:00', 'Asia/Manila'));
+
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $pendingQr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'not_approved')
+        ->assertJsonPath('data.message', 'Account Not Approved');
+});
+
+it('returns invalid_time outside schedule windows and completed for morning-only interns after morning out', function (): void {
+    $admin = createScannerAdmin();
+    createScannerSchedule($admin);
+    [, $intern, $qr] = createInternWithQr($admin);
+
+    AttendanceArrangement::create([
+        'intern_profile_id' => $intern->id,
+        'work_date' => '2026-12-14',
+        'arrangement' => AttendanceArrangementEnum::MorningOnly,
+        'reason' => 'School exam in afternoon',
+        'set_by' => $admin->id,
+    ]);
+
+    Sanctum::actingAs($admin);
+
+    // Before schedule opens
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 06:30:00', 'Asia/Manila'));
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'invalid_time')
+        ->assertJsonPath('data.message', 'No Attendance Session Available');
+
+    // Morning In + Morning Out completes MorningOnly arrangement
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 07:30:00', 'Asia/Manila'));
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'success');
+
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 12:05:00', 'Asia/Manila'));
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'success');
+
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-14 13:05:00', 'Asia/Manila'));
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'completed');
+});
+
+it('rejects scans from non-admin callers', function (): void {
+    $admin = createScannerAdmin();
+    createScannerSchedule($admin);
+    [$internUser, , $qr] = createInternWithQr($admin);
+
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertUnauthorized();
+
+    Sanctum::actingAs($internUser);
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertForbidden();
+});
+
+it('prevents duplicate original scans via database unique constraint and service locking', function (): void {
+    $admin = createScannerAdmin();
+    createScannerSchedule($admin);
+    [, $intern, $qr] = createInternWithQr($admin);
+
+    $scanService = app(ScanService::class);
+    $timestamp = CarbonImmutable::parse('2026-12-14 07:30:00', 'Asia/Manila');
+
+    $first = $scanService->process($qr->token, $admin, $timestamp);
+    $second = $scanService->process($qr->token, $admin, $timestamp);
+
+    expect($first->state->value)->toBe('success')
+        ->and($second->state->value)->toBe('duplicate')
+        ->and(AttendanceScan::query()->count())->toBe(1);
+
+    // Directly verify the DB unique index rejects a second original scan for the same day and session.
+    $day = AttendanceDay::query()->where('intern_profile_id', $intern->id)->firstOrFail();
+
+    expect(fn () => AttendanceScan::create([
+        'attendance_day_id' => $day->id,
+        'scan_type' => AttendanceSession::MorningIn,
+        'recorded_at' => $timestamp->utc(),
+        'method' => ScanMethod::Qr,
+        'is_late' => false,
+        'qr_code_id' => $qr->id,
+        'recorded_by' => $admin->id,
+        'is_voided' => false,
+    ]))->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('assigns late-night Asia/Manila scans to the correct Manila work date while storing UTC', function (): void {
+    $admin = createScannerAdmin();
+    createScannerSchedule($admin, [
+        'working_days' => '1,2,3,4,5,6,7',
+        'morning_in_opens' => '00:00:00',
+        'day_closes' => '23:59:59',
+    ]);
+    [, $intern, $qr] = createInternWithQr($admin);
+
+    Sanctum::actingAs($admin);
+
+    // 11:59 PM Manila on Dec 14 = 15:59 UTC on Dec 14.
+    $lateNightManila = CarbonImmutable::parse('2026-12-14 23:59:00', 'Asia/Manila');
+    CarbonImmutable::setTestNow($lateNightManila);
+
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'success')
+        ->assertJsonPath('data.work_date', '2026-12-14')
+        ->assertJsonPath('data.session', 'afternoon_out');
+
+    $scan = AttendanceScan::query()->firstOrFail();
+    expect($scan->attendanceDay->work_date->toDateString())->toBe('2026-12-14')
+        ->and($scan->getRawOriginal('recorded_at'))->toBe('2026-12-14 15:59:00');
+
+    // 00:15 AM Manila on Dec 15 = 16:15 UTC on Dec 14 (different UTC date, must map to Dec 15 Manila!).
+    $afterMidnightManila = CarbonImmutable::parse('2026-12-15 00:15:00', 'Asia/Manila');
+    CarbonImmutable::setTestNow($afterMidnightManila);
+
+    $this->postJson('/api/v1/admin/scanner/scan', ['token' => $qr->token])
+        ->assertOk()
+        ->assertJsonPath('data.state', 'success')
+        ->assertJsonPath('data.work_date', '2026-12-15')
+        ->assertJsonPath('data.session', 'morning_in');
+
+    expect(AttendanceDay::query()->where('intern_profile_id', $intern->id)->count())->toBe(2);
+});

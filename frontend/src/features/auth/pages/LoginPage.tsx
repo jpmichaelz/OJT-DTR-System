@@ -3,7 +3,7 @@ import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
-import dswdLogo from "@/assets/images/DSWD-logo.png";
+import dswdLogo from "@/assets/dswd-ojt-dtr-horizontal-logo.svg";
 import loginBg from "@/assets/images/login-bg.jpg";
 import { useAuth } from "@/app/providers/AuthProvider";
 import { LoadingAnimation } from "@/components/Loader/LoadingAnimation";
@@ -112,7 +112,7 @@ export function LoginPage() {
             <img
               src={dswdLogo}
               alt="Department of Social Welfare and Development"
-              className="mb-2 h-9 w-auto object-contain"
+              className="mb-2 h-14 w-auto object-contain"
             />
             <h1 className="mt-1 text-xl font-bold tracking-[-0.02em] text-foreground">
               Sign in

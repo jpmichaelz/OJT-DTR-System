@@ -168,7 +168,7 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ---
 
-
+<!--
 ## 5. Phase 4 — QR Generation and ID Card (finished)
 
 **Objective:** Each approved intern gets a unique, revocable QR identifier and a printable ID.
@@ -192,49 +192,52 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 ### Tests
 
 - Each intern has exactly one active QR at a time. (finished)
-- Revoked QR fails validation at scan time (tested in Phase 5).
+- Revoked QR fails validation at scan time (tested in Phase 5). (finished)
 
 **Approval gate 4.**
+-->
 
 ---
 
-## 6. Phase 5 — QR Scanner and Attendance Validation
+<!--
+## 6. Phase 5 — QR Scanner and Attendance Validation (finished)
 
 **Objective:** The core module. Scans produce the correct action, reliably, with no duplicates.
 
-**Requires decisions:** D2 (late rule), D3 (make-up rule), D8 (offline behavior).
+**Requires decisions:** D2 (resolved: AM & PM In strictly after `late_after + grace_minutes`), D3 (resolved: flex make-up up to `day_closes`, capped at `max_minutes_per_day`), D8 (resolved: online-only scanner).
 
 ### Backend tasks
 
-1. Migration: `attendance_days` (`intern_profile_id`, `work_date`, `work_schedule_id`, `arrangement`, `status`: `present`/`late`/`incomplete`/`absent`, `rendered_minutes`, `remarks`; unique on `intern_profile_id` + `work_date`) and `attendance_scans` (`attendance_day_id`, `scan_type`, `recorded_at` UTC, `method`: `qr`/`manual`/`correction`, `is_late`, `qr_code_id`, `recorded_by`, `corrects_scan_id`, `is_voided`, `reason`, `created_at`; unique on `attendance_day_id` + generated `original_scan_key` where `corrects_scan_id IS NULL`).
-2. `SessionResolver`: given a timestamp in Asia/Manila, the schedule version, and the intern's arrangement, returns the eligible session and action. Pure function, unit-tested.
-3. `ScanService`:
-   - Resolve QR to active, approved intern.
-   - Resolve date and time in Manila.
-   - Load schedule and arrangement.
-   - Check existing logs for the date.
-   - Choose action; write log inside a DB transaction with row lock.
-   - Return a result enum: Success, InvalidQr, NotApproved, Duplicate, InvalidTime, Completed.
-4. `LateCalculator`: marks Late per grace rules (D2).
-5. Endpoint: `POST /api/v1/admin/scanner/scan` with the QR payload. Returns result state, intern display name, action, actual time, and session.
-6. Reject scans from non-admin callers.
+1. Migration: `attendance_days` (`intern_profile_id`, `work_date`, `work_schedule_id`, `arrangement`, `status`: `present`/`late`/`incomplete`/`absent`, `rendered_minutes`, `remarks`; unique on `intern_profile_id` + `work_date`) and `attendance_scans` (`attendance_day_id`, `scan_type`, `recorded_at` UTC, `method`: `qr`/`manual`/`correction`, `is_late`, `qr_code_id`, `recorded_by`, `corrects_scan_id`, `is_voided`, `reason`, `created_at`; unique on `attendance_day_id` + generated `original_scan_key` where `corrects_scan_id IS NULL`). (finished)
+2. `SessionResolver`: given a timestamp in Asia/Manila, the schedule version, and the intern's arrangement, returns the eligible session and action. Pure function, unit-tested. (finished)
+3. `ScanService`: (finished)
+   - Resolve QR to active, approved intern. (finished)
+   - Resolve date and time in Manila. (finished)
+   - Load schedule and arrangement. (finished)
+   - Check existing logs for the date. (finished)
+   - Choose action; write log inside a DB transaction with row lock. (finished)
+   - Return a result enum: Success, InvalidQr, NotApproved, Duplicate, InvalidTime, Completed. (finished)
+4. `LateCalculator`: marks Late per grace rules (D2). (finished)
+5. Endpoint: `POST /api/v1/admin/scanner/scan` with the QR payload. Returns result state, intern display name, action, actual time, and session. (finished)
+6. Reject scans from non-admin callers. (finished)
 
 ### Frontend tasks
 
-1. Scanner page (`features/admin/scanner`), optimized for laptop screens.
-2. Camera scanner component; sends payload to the scan endpoint; shows the result states from the context document.
-3. Auto-return to Ready after a short timeout (for example, 3 to 5 seconds).
-4. Audio and color feedback (success green, duplicate amber, invalid red).
-5. Keep the scanner page open. Handle camera permission errors with clear guidance.
+1. Scanner page (`features/admin/scanner`), optimized for laptop screens. (finished)
+2. Camera scanner component; sends payload to the scan endpoint; shows the result states from the context document. (finished)
+3. Auto-return to Ready after a short timeout (for example, 3 to 5 seconds). (finished)
+4. Audio and color feedback (success green, duplicate amber, invalid red). (finished)
+5. Keep the scanner page open. Handle camera permission errors with clear guidance. (finished)
 
 ### Tests (mandatory before approval)
 
-- Unit: `SessionResolver` for normal day, late arrival, Morning Only, Afternoon Only, before first session, after last session.
-- Feature: first scan of the day is Morning Time In; second is Morning Time Out; duplicate returns Duplicate; revoked QR returns Invalid QR; unapproved intern returns Pending; scan after completed day returns Completed.
-- Concurrency: two simultaneous scans for the same intern and session produce one log.
-- Timezone: a scan at 11:59 PM Manila time is assigned to the correct date.
+- Unit: `SessionResolver` for normal day, late arrival, Morning Only, Afternoon Only, before first session, after last session. (finished)
+- Feature: first scan of the day is Morning Time In; second is Morning Time Out; duplicate returns Duplicate; revoked QR returns Invalid QR; unapproved intern returns Pending; scan after completed day returns Completed. (finished)
+- Concurrency: two simultaneous scans for the same intern and session produce one log. (finished)
+- Timezone: a scan at 11:59 PM Manila time is assigned to the correct date. (finished)
 
 **Approval gate 5.**
+-->
 
 ---
 

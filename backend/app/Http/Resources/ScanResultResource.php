@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources;
+
+use App\Services\Attendance\ScanResult;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * @mixin ScanResult
+ */
+class ScanResultResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        /** @var ScanResult $result */
+        $result = $this->resource;
+
+        return [
+            'state' => $result->state->value,
+            'message' => $result->state->message(),
+            'intern_name' => $result->internName,
+            'intern_code' => $result->internCode,
+            'session' => $result->session?->value,
+            'session_label' => $result->session?->label(),
+            'action' => $result->session?->actionLabel(),
+            'is_late' => $result->isLate,
+            'recorded_at' => $result->recordedAt?->setTimezone('Asia/Manila')->toIso8601String(),
+            'recorded_time' => $result->recordedAt?->setTimezone('Asia/Manila')->format('g:i:s A'),
+            'work_date' => $result->workDate,
+            'scan_id' => $result->scanId,
+        ];
+    }
+}

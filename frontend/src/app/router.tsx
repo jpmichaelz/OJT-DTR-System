@@ -22,6 +22,7 @@ import { InternDetailPage } from "@/features/admin/interns/InternDetailPage";
 import { InternIdCardPage } from "@/features/admin/interns/InternIdCardPage";
 import { InternsPage } from "@/features/admin/interns/InternsPage";
 import { RegistrationsPage } from "@/features/admin/registrations/RegistrationsPage";
+import { ScannerPage } from "@/features/admin/scanner/ScannerPage";
 import { SchedulesPage } from "@/features/admin/schedules/SchedulesPage";
 import { SettingsPage } from "@/features/admin/settings/SettingsPage";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
@@ -140,6 +141,7 @@ export const appRoutes: RouteObject[] = [
         path: "/admin",
         element: <ProtectedRoute allowedRole="admin" />,
         children: [
+          { path: "scanner", element: <ScannerPage /> },
           {
             element: <AppShell navItems={ADMIN_NAV_ITEMS} />,
             children: [

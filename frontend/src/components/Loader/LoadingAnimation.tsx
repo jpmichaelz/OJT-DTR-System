@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import dswdLogo from "@/assets/images/DSWD-logo.png";
+import dswdLogo from "@/assets/dswd-ojt-dtr-horizontal-logo.svg";
 
 type LoadingAnimationProps = {
   label?: string;
@@ -89,7 +89,7 @@ export function LoadingAnimation({
       <img
         src={dswdLogo}
         alt="Department of Social Welfare and Development"
-        className="h-10 w-auto object-contain sm:h-11"
+        className="h-14 w-auto object-contain sm:h-16"
       />
       <div
         aria-hidden="true"

@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Attendance;
+
+use App\Enums\AttendanceSession;
+use App\Enums\ScanResultState;
+use Carbon\CarbonImmutable;
+
+final readonly class ScanResult
+{
+    public function __construct(
+        public ScanResultState $state,
+        public ?string $internName = null,
+        public ?string $internCode = null,
+        public ?AttendanceSession $session = null,
+        public ?bool $isLate = null,
+        public ?CarbonImmutable $recordedAt = null,
+        public ?string $workDate = null,
+        public ?int $scanId = null,
+    ) {}
+}

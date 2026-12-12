@@ -2,6 +2,7 @@ import {
   CalendarClock,
   LayoutGrid,
   QrCode,
+  ScanLine,
   ShieldCheck,
   UsersRound,
   type LucideIcon,
@@ -40,6 +41,11 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
     to: '/admin',
     icon: LayoutGrid,
     end: true,
+  },
+  {
+    label: 'QR Scanner',
+    to: '/admin/scanner',
+    icon: ScanLine,
   },
   {
     label: 'Interns',
