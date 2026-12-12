@@ -7,9 +7,11 @@ namespace App\Services\Attendance;
 use App\Enums\AccountStatus;
 use App\Enums\AttendanceArrangement as AttendanceArrangementEnum;
 use App\Models\AttendanceArrangement;
+use App\Models\AttendanceDay;
 use App\Models\InternProfile;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Hours\OjtProgressService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -22,6 +24,8 @@ class ArrangementService
 {
     public function __construct(
         private readonly AuditLogger $auditLogger,
+        private readonly DaySummaryService $daySummaryService,
+        private readonly OjtProgressService $ojtProgressService,
     ) {}
 
     /**
@@ -210,6 +214,37 @@ class ArrangementService
                     $record->setRelation('setter', $admin);
 
                     $saved->push($record);
+                }
+            }
+
+            // Recompute any existing attendance days in the updated range whose arrangement changed.
+            $existingDays = AttendanceDay::query()
+                ->with(['scans' => fn ($query) => $query->orderBy('id'), 'workSchedule'])
+                ->whereIn('intern_profile_id', $profiles->pluck('id'))
+                ->whereDate('work_date', '>=', $start->toDateString())
+                ->whereDate('work_date', '<=', $end->toDateString())
+                ->lockForUpdate()
+                ->get();
+
+            $affectedProfileIds = [];
+            foreach ($existingDays as $day) {
+                if ($day->arrangement === $arrangement) {
+                    continue;
+                }
+
+                $day->update(['arrangement' => $arrangement]);
+                $this->daySummaryService->recalculate($day);
+                $affectedProfileIds[$day->intern_profile_id] = true;
+            }
+
+            if ($affectedProfileIds !== []) {
+                $lockedProfiles = InternProfile::query()
+                    ->whereIn('id', array_keys($affectedProfileIds))
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($lockedProfiles as $lockedProfile) {
+                    $this->ojtProgressService->recalculate($lockedProfile);
                 }
             }
 

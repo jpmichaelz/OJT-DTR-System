@@ -21,6 +21,7 @@ import {
   type FormEvent,
 } from "react";
 import { Link } from "react-router-dom";
+import { LoadingWave } from "@/components/Loader/LoadingAnimation";
 import { ApiError } from "@/lib/api/errors";
 import { scannerApi } from "@/lib/api/endpoints/scanner";
 import { schedulesApi } from "@/lib/api/endpoints/schedules";
@@ -491,36 +492,39 @@ export function ScannerPage({
               </div>
             ) : (
               <ul className="divide-y divide-white/10">
-                {recentScans.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="flex items-center justify-between gap-2.5 py-2.5 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-white">
-                        {entry.internName ?? "Unrecognized QR"}
-                        {entry.internCode ? (
-                          <span className="ml-1.5 font-normal text-[#9BB5DF]">
-                            {entry.internCode}
+                {recentScans.map((entry) => {
+                  const detailText =
+                    entry.state === "success"
+                      ? `${entry.sessionLabel ?? entry.action ?? "Attendance"}${entry.isLate ? " · Late" : ""}`
+                      : entry.message;
+
+                  return (
+                    <li
+                      key={entry.id}
+                      className="flex flex-col gap-1 py-2.5 text-xs"
+                    >
+                      {/* Top line: intern display name + status badge */}
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="min-w-0 truncate font-medium text-white">
+                          {entry.internName ?? "Unrecognized QR"}
+                        </p>
+                        <div className="shrink-0">
+                          <StatePill state={entry.state} />
+                        </div>
+                      </div>
+
+                      {/* Bottom line: session/message + Manila timestamp */}
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#C5D8F6]">
+                        <p className="min-w-0 truncate">{detailText}</p>
+                        {entry.recordedTime && (
+                          <span className="shrink-0 text-[10px] tabular-nums text-[#9BB5DF]">
+                            {entry.recordedTime}
                           </span>
-                        ) : null}
-                      </p>
-                      <p className="mt-0.5 truncate text-[11px] text-[#C5D8F6]">
-                        {entry.state === "success"
-                          ? `${entry.sessionLabel ?? entry.action ?? "Attendance"}${entry.isLate ? " • Late" : ""}`
-                          : entry.message}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <StatePill state={entry.state} />
-                      {entry.recordedTime && (
-                        <span className="text-[10px] tabular-nums text-[#9BB5DF]">
-                          {entry.recordedTime}
-                        </span>
-                      )}
-                    </div>
-                  </li>
-                ))}
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
@@ -618,11 +622,13 @@ function ScanStatusModal({
   if (status.kind === "processing") {
     return (
       <div
+        role="status"
+        aria-live="polite"
         data-testid="scanner-status-panel"
         data-state="processing"
         className="animate-in fade-in zoom-in-95 flex flex-col items-center justify-center rounded-2xl border border-border bg-white p-6 text-center shadow-xl duration-150"
       >
-        <div className="size-9 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
+        <LoadingWave />
         <h2 className="mt-3.5 text-base font-semibold text-foreground">
           Validating QR Code...
         </h2>
@@ -813,7 +819,7 @@ function StatePill({ state }: { state: ScanResultState }) {
   const labels: Record<ScanResultState, string> = {
     success: "Recorded",
     duplicate: "Duplicate",
-    invalid_time: "Invalid Time",
+    invalid_time: "Off Schedule",
     completed: "Completed",
     invalid_qr: "Invalid QR",
     not_approved: "Not Approved",

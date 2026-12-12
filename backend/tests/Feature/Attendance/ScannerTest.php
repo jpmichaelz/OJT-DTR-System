@@ -55,13 +55,16 @@ function createScannerSchedule(User $admin, array $overrides = []): WorkSchedule
 function createInternWithQr(User $admin, AccountStatus $status = AccountStatus::Active, bool $revoked = false): array
 {
     $user = User::factory()->create([
-        'name' => 'Juan Dela Cruz',
+        'name' => 'Juan Santos Dela Cruz',
         'role' => UserRole::Intern,
         'account_status' => $status,
     ]);
 
     $intern = InternProfile::factory()->create([
         'user_id' => $user->id,
+        'first_name' => 'Juan',
+        'middle_name' => 'Santos',
+        'last_name' => 'Dela Cruz',
         'intern_code' => 'OJT-2026-0001',
         'approved_by' => $status === AccountStatus::Active ? $admin->id : null,
         'approved_at' => $status === AccountStatus::Active ? now() : null,

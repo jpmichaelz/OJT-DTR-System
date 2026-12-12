@@ -241,7 +241,9 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ---
 
-## 7. Phase 6 — Daily Records and OJT Hours
+
+<!--
+## 7. Phase 6 — Daily Records and OJT Hours (finished)
 
 **Objective:** Raw logs become daily records. Valid rendered hours become OJT progress.
 
@@ -249,20 +251,21 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ### Backend tasks
 
-1. `DaySummaryService`: derives and updates `attendance_days` (`rendered_minutes` from effective non-voided scans, `status`: `present`/`late`/`incomplete`/`absent`) whenever a scan or correction is written. Does not zero out for holidays (holiday exclusion runs on OJT sum).
-2. `RenderedHoursCalculator`: pure function. Excludes lunch. Respects arrangement. Applies D3 make-up/cap rule. Unit-tested heavily.
-3. `OjtProgressService`: sums `attendance_days.rendered_minutes` excluding dates with confirmed holidays where `counts_toward_hours = false`, computes remaining and percent, sets `ojt_status` to `completed` (and `completed_at`) when threshold reached, and back to `ongoing` if a correction or holiday lowers hours.
-4. Recalculate on any scan/correction inside the same transaction.
-5. Intern endpoints: `GET /api/v1/intern/me/dashboard`, `GET /api/v1/intern/me/dtr?from=&to=`.
+6. `DaySummaryService`: derives and updates `attendance_days` (`rendered_minutes` from effective non-voided scans, `status`: `present`/`late`/`incomplete`/`absent`) whenever a scan or correction is written. Does not zero out for holidays (holiday exclusion runs on OJT sum). (finished)
+7. `RenderedHoursCalculator`: pure function. Excludes lunch. Respects arrangement. Applies D3 make-up/cap rule. Unit-tested heavily. (finished)
+8. `OjtProgressService`: sums `attendance_days.rendered_minutes` excluding dates with confirmed holidays where `counts_toward_hours = false`, computes remaining and percent, sets `ojt_status` to `completed` (and `completed_at`) when threshold reached, and back to `ongoing` if a correction or holiday lowers hours. (finished)
+9. Recalculate on any scan/correction inside the same transaction. (finished)
+10. Intern endpoints: `GET /api/v1/intern/me/dashboard`, `GET /api/v1/intern/me/dtr?from=&to=`. (finished)
 
 ### Tests
 
-- Normal day = expected minutes; late arrival with make-up = expected minutes; half-day = expected minutes.
-- Holiday day adds zero hours.
-- Correction lowering hours moves status from Completed back to Ongoing.
-- Double counting impossible: same session cannot add minutes twice.
+- Normal day = expected minutes; late arrival with make-up = expected minutes; half-day = expected minutes. (finished)
+- Holiday day adds zero hours. (finished)
+- Correction lowering hours moves status from Completed back to Ongoing. (finished)
+- Double counting impossible: same session cannot add minutes twice. (finished)
 
 **Approval gate 6.**
+-->
 
 ---
 

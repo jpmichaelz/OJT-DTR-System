@@ -16,8 +16,10 @@ use App\Models\AttendanceScan;
 use App\Models\InternProfile;
 use App\Models\QrCode;
 use App\Models\User;
+use App\Services\Hours\OjtProgressService;
 use App\Services\Schedule\ScheduleService;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +29,8 @@ class ScanService
         private readonly ScheduleService $scheduleService,
         private readonly SessionResolver $sessionResolver,
         private readonly LateCalculator $lateCalculator,
+        private readonly DaySummaryService $daySummaryService,
+        private readonly OjtProgressService $ojtProgressService,
     ) {}
 
     /**
@@ -60,11 +64,17 @@ class ScanService
             return new ScanResult(state: ScanResultState::InvalidQr, recordedAt: $manilaNow, workDate: $workDate);
         }
 
+        // Format compact kiosk display name using first and last name only (omit middle name).
+        $displayName = trim(implode(' ', array_filter([$intern->first_name, $intern->last_name])));
+        if ($displayName === '') {
+            $displayName = $internUser->name;
+        }
+
         // Reject interns whose account is Pending, Rejected, or Disabled.
         if ($internUser->account_status !== AccountStatus::Active) {
             return new ScanResult(
                 state: ScanResultState::NotApproved,
-                internName: $internUser->name,
+                internName: $displayName,
                 internCode: $intern->intern_code,
                 recordedAt: $manilaNow,
                 workDate: $workDate,
@@ -76,7 +86,7 @@ class ScanService
         if ($schedule === null) {
             return new ScanResult(
                 state: ScanResultState::InvalidTime,
-                internName: $internUser->name,
+                internName: $displayName,
                 internCode: $intern->intern_code,
                 recordedAt: $manilaNow,
                 workDate: $workDate,
@@ -94,7 +104,7 @@ class ScanService
 
         return DB::transaction(function () use (
             $intern,
-            $internUser,
+            $displayName,
             $qrCode,
             $admin,
             $schedule,
@@ -105,10 +115,10 @@ class ScanService
             $workDate,
         ): ScanResult {
             // Lock the intern profile row to serialize concurrent scans for the same intern.
-            InternProfile::query()->whereKey($intern->id)->lockForUpdate()->first();
+            $lockedIntern = InternProfile::query()->whereKey($intern->id)->lockForUpdate()->firstOrFail();
 
             $day = AttendanceDay::query()
-                ->with('scans')
+                ->with(['scans' => fn ($query) => $query->orderBy('id')])
                 ->where('intern_profile_id', $intern->id)
                 ->whereDate('work_date', $workDate)
                 ->first();
@@ -119,7 +129,7 @@ class ScanService
             if ($this->allRequiredRecorded($requiredSessions, $effectiveScans)) {
                 return new ScanResult(
                     state: ScanResultState::Completed,
-                    internName: $internUser->name,
+                    internName: $displayName,
                     internCode: $intern->intern_code,
                     recordedAt: $manilaNow,
                     workDate: $workDate,
@@ -131,7 +141,7 @@ class ScanService
             if ($session === null) {
                 return new ScanResult(
                     state: ScanResultState::InvalidTime,
-                    internName: $internUser->name,
+                    internName: $displayName,
                     internCode: $intern->intern_code,
                     recordedAt: $manilaNow,
                     workDate: $workDate,
@@ -142,7 +152,7 @@ class ScanService
             if (isset($effectiveScans[$session->value])) {
                 return new ScanResult(
                     state: ScanResultState::Duplicate,
-                    internName: $internUser->name,
+                    internName: $displayName,
                     internCode: $intern->intern_code,
                     session: $session,
                     recordedAt: $manilaNow,
@@ -161,6 +171,7 @@ class ScanService
                     'status' => AttendanceStatus::Incomplete,
                     'rendered_minutes' => 0,
                 ]);
+                $day->setRelation('scans', new EloquentCollection);
             }
 
             try {
@@ -177,7 +188,7 @@ class ScanService
             } catch (UniqueConstraintViolationException) {
                 return new ScanResult(
                     state: ScanResultState::Duplicate,
-                    internName: $internUser->name,
+                    internName: $displayName,
                     internCode: $intern->intern_code,
                     session: $session,
                     recordedAt: $manilaNow,
@@ -185,15 +196,15 @@ class ScanService
                 );
             }
 
-            // Update day status snapshot based on effective scans (full hour calculation added in Phase 6).
-            $effectiveScans[$session->value] = $scan;
-            $day->update([
-                'status' => $this->deriveStatus($requiredSessions, $effectiveScans),
-            ]);
+            // Recalculate daily rendered minutes, status, and cumulative OJT progress inside the transaction.
+            $day->scans->push($scan);
+            $day->setRelation('workSchedule', $schedule);
+            $this->daySummaryService->recalculate($day);
+            $this->ojtProgressService->recalculate($lockedIntern, $manilaNow);
 
             return new ScanResult(
                 state: ScanResultState::Success,
-                internName: $internUser->name,
+                internName: $displayName,
                 internCode: $intern->intern_code,
                 session: $session,
                 isLate: $isLate,
@@ -219,26 +230,5 @@ class ScanService
         }
 
         return true;
-    }
-
-    /**
-     * Derive daily attendance status from required sessions and effective scans.
-     *
-     * @param  list<AttendanceSession>  $requiredSessions
-     * @param  array<string, AttendanceScan>  $effectiveScans
-     */
-    private function deriveStatus(array $requiredSessions, array $effectiveScans): AttendanceStatus
-    {
-        if (! $this->allRequiredRecorded($requiredSessions, $effectiveScans)) {
-            return AttendanceStatus::Incomplete;
-        }
-
-        foreach ($effectiveScans as $scan) {
-            if ($scan->scan_type->isTimeIn() && $scan->is_late) {
-                return AttendanceStatus::Late;
-            }
-        }
-
-        return AttendanceStatus::Present;
     }
 }

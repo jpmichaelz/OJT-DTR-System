@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\Intern\DashboardController;
+use App\Http\Controllers\Api\V1\Intern\DtrController;
 use App\Http\Controllers\Api\V1\Intern\QrCodeController;
 use Illuminate\Support\Facades\Route;
 
@@ -9,4 +11,6 @@ Route::prefix('intern')
     ->middleware(['auth:sanctum', 'approved', 'role:intern'])
     ->group(function (): void {
         Route::get('/me/qr', [QrCodeController::class, 'show']);
+        Route::get('/me/dashboard', [DashboardController::class, 'show']);
+        Route::get('/me/dtr', [DtrController::class, 'index']);
     });

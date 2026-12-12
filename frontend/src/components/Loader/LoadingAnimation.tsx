@@ -37,6 +37,28 @@ const WAVE_BARS = [
   },
 ] as const;
 
+/* Reusable 4-bar DSWD wave animation without logo or full-page wrapper */
+export function LoadingWave({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`flex h-12 items-center justify-center gap-2 ${className}`}
+    >
+      {WAVE_BARS.map((bar) => (
+        <span
+          key={bar.id}
+          data-wave-bar={bar.id}
+          className={`animate-wave-bar h-11 w-2.5 rounded-full will-change-transform ${bar.extraClass}`}
+          style={{
+            backgroundColor: bar.color,
+            animationDelay: bar.delay,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function LoadingAnimation({
   label = "Loading...",
   fullScreen = true,
@@ -91,22 +113,7 @@ export function LoadingAnimation({
         alt="Department of Social Welfare and Development"
         className="h-14 w-auto object-contain sm:h-16"
       />
-      <div
-        aria-hidden="true"
-        className="flex h-12 items-center justify-center gap-2"
-      >
-        {WAVE_BARS.map((bar) => (
-          <span
-            key={bar.id}
-            data-wave-bar={bar.id}
-            className={`animate-wave-bar h-11 w-2.5 rounded-full will-change-transform ${bar.extraClass}`}
-            style={{
-              backgroundColor: bar.color,
-              animationDelay: bar.delay,
-            }}
-          />
-        ))}
-      </div>
+      <LoadingWave />
       {label && (
         <p className="text-sm font-medium tracking-wide text-slate-600">
           {label}

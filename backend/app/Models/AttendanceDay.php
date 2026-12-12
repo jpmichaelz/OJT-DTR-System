@@ -61,6 +61,62 @@ class AttendanceDay extends Model
     }
 
     /**
+     * Resolve effective (latest non-voided) scans from any scan iterable, keyed by AttendanceSession value.
+     *
+     * @param  iterable<int|string, AttendanceScan>  $scans
+     * @return array<string, AttendanceScan>
+     */
+    public static function resolveEffectiveScans(iterable $scans): array
+    {
+        $all = [];
+        $scansById = [];
+        $correctionsByParent = [];
+
+        // Index scans and their correction edges so chains of any length resolve cleanly.
+        foreach ($scans as $scan) {
+            $all[] = $scan;
+
+            if ($scan->id !== null) {
+                $scansById[$scan->id] = $scan;
+            }
+
+            if ($scan->corrects_scan_id !== null) {
+                $correctionsByParent[$scan->corrects_scan_id] = $scan;
+            }
+        }
+
+        $effective = [];
+        foreach (AttendanceSession::cases() as $session) {
+            $root = null;
+            foreach ($all as $scan) {
+                if (
+                    $scan->scan_type === $session
+                    && ($scan->corrects_scan_id === null || ! isset($scansById[$scan->corrects_scan_id]))
+                ) {
+                    $root = $scan;
+                    break;
+                }
+            }
+
+            if ($root === null) {
+                continue;
+            }
+
+            // Walk the correction chain to its latest node.
+            $current = $root;
+            while ($current->id !== null && isset($correctionsByParent[$current->id])) {
+                $current = $correctionsByParent[$current->id];
+            }
+
+            if (! $current->is_voided) {
+                $effective[$session->value] = $current;
+            }
+        }
+
+        return $effective;
+    }
+
+    /**
      * Resolve effective (latest non-voided) scans keyed by AttendanceSession value.
      *
      * Follows each scan_type's correction chain so superseded or voided originals are respected.
@@ -73,35 +129,6 @@ class AttendanceDay extends Model
             ? $this->scans
             : $this->scans()->orderBy('id')->get();
 
-        // Index correction children by the scan id they supersede.
-        $correctionsByParent = [];
-        foreach ($scans as $scan) {
-            if ($scan->corrects_scan_id !== null) {
-                $correctionsByParent[$scan->corrects_scan_id] = $scan;
-            }
-        }
-
-        $effective = [];
-        foreach (AttendanceSession::cases() as $session) {
-            $original = $scans->first(
-                static fn (AttendanceScan $scan): bool => $scan->scan_type === $session && $scan->corrects_scan_id === null,
-            );
-
-            if ($original === null) {
-                continue;
-            }
-
-            // Walk the correction chain to its latest node.
-            $current = $original;
-            while (isset($correctionsByParent[$current->id])) {
-                $current = $correctionsByParent[$current->id];
-            }
-
-            if (! $current->is_voided) {
-                $effective[$session->value] = $current;
-            }
-        }
-
-        return $effective;
+        return self::resolveEffectiveScans($scans);
     }
 }

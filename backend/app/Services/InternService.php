@@ -9,6 +9,7 @@ use App\Enums\OjtStatus;
 use App\Enums\UserRole;
 use App\Models\InternProfile;
 use App\Models\User;
+use App\Services\Hours\OjtProgressService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ class InternService
 {
     public function __construct(
         private readonly AuditLogger $auditLogger,
+        private readonly OjtProgressService $ojtProgressService,
     ) {}
 
     /**
@@ -139,6 +141,10 @@ class InternService
 
             if ($updates !== []) {
                 $profile->update($updates);
+
+                if (array_key_exists('required_minutes', $updates)) {
+                    $this->ojtProgressService->recalculate($profile);
+                }
 
                 $fullName = collect([
                     $profile->first_name,

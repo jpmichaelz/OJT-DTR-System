@@ -1,0 +1,277 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\AccountStatus;
+use App\Enums\AttendanceArrangement as AttendanceArrangementEnum;
+use App\Enums\AttendanceSession;
+use App\Enums\AttendanceStatus;
+use App\Enums\HolidayType;
+use App\Enums\ScanMethod;
+use App\Enums\UserRole;
+use App\Models\AttendanceDay;
+use App\Models\AttendanceScan;
+use App\Models\Holiday;
+use App\Models\InternProfile;
+use App\Models\User;
+use App\Models\WorkSchedule;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+
+uses(RefreshDatabase::class);
+
+function setupDtrEnvironment(): array
+{
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'account_status' => AccountStatus::Active,
+    ]);
+
+    $schedule = WorkSchedule::create([
+        'name' => 'Standard DSWD',
+        'effective_from' => '2026-01-01',
+        'working_days' => '1,2,3,4,5',
+        'morning_in_opens' => '07:00:00',
+        'morning_in_late_after' => '08:00:00',
+        'morning_out_opens' => '12:00:00',
+        'afternoon_in_opens' => '13:00:00',
+        'afternoon_in_late_after' => '13:00:00',
+        'afternoon_out_opens' => '17:00:00',
+        'day_closes' => '20:00:00',
+        'grace_minutes' => 15,
+        'required_minutes_per_day' => 480,
+        'max_minutes_per_day' => 600,
+        'created_by' => $admin->id,
+    ]);
+
+    $internAUser = User::factory()->create([
+        'name' => 'Intern Alpha',
+        'role' => UserRole::Intern,
+        'account_status' => AccountStatus::Active,
+    ]);
+
+    $internA = InternProfile::factory()->create([
+        'user_id' => $internAUser->id,
+        'intern_code' => 'OJT-2026-1001',
+        'required_minutes' => 2400,
+        'start_date' => '2026-12-14',
+        'approved_by' => $admin->id,
+        'approved_at' => now(),
+    ]);
+
+    $internBUser = User::factory()->create([
+        'name' => 'Intern Beta',
+        'role' => UserRole::Intern,
+        'account_status' => AccountStatus::Active,
+    ]);
+
+    $internB = InternProfile::factory()->create([
+        'user_id' => $internBUser->id,
+        'intern_code' => 'OJT-2026-1002',
+        'required_minutes' => 2400,
+        'start_date' => '2026-12-14',
+        'approved_by' => $admin->id,
+        'approved_at' => now(),
+    ]);
+
+    return [$admin, $schedule, $internAUser, $internA, $internBUser, $internB];
+}
+
+function recordDayWithScans(
+    InternProfile $intern,
+    WorkSchedule $schedule,
+    User $admin,
+    string $workDate,
+    AttendanceStatus $status,
+    int $renderedMinutes,
+    bool $includeMorningOnly = false,
+): AttendanceDay {
+    $day = AttendanceDay::create([
+        'intern_profile_id' => $intern->id,
+        'work_date' => $workDate,
+        'work_schedule_id' => $schedule->id,
+        'arrangement' => AttendanceArrangementEnum::FullDay,
+        'status' => $status,
+        'rendered_minutes' => $renderedMinutes,
+    ]);
+
+    AttendanceScan::create([
+        'attendance_day_id' => $day->id,
+        'scan_type' => AttendanceSession::MorningIn,
+        'recorded_at' => CarbonImmutable::parse("{$workDate} 08:00:00", 'Asia/Manila')->utc(),
+        'method' => ScanMethod::Qr,
+        'is_late' => $status === AttendanceStatus::Late,
+        'recorded_by' => $admin->id,
+        'is_voided' => false,
+    ]);
+
+    if (! $includeMorningOnly) {
+        AttendanceScan::create([
+            'attendance_day_id' => $day->id,
+            'scan_type' => AttendanceSession::MorningOut,
+            'recorded_at' => CarbonImmutable::parse("{$workDate} 12:00:00", 'Asia/Manila')->utc(),
+            'method' => ScanMethod::Qr,
+            'is_late' => false,
+            'recorded_by' => $admin->id,
+            'is_voided' => false,
+        ]);
+        AttendanceScan::create([
+            'attendance_day_id' => $day->id,
+            'scan_type' => AttendanceSession::AfternoonIn,
+            'recorded_at' => CarbonImmutable::parse("{$workDate} 13:00:00", 'Asia/Manila')->utc(),
+            'method' => ScanMethod::Qr,
+            'is_late' => false,
+            'recorded_by' => $admin->id,
+            'is_voided' => false,
+        ]);
+        AttendanceScan::create([
+            'attendance_day_id' => $day->id,
+            'scan_type' => AttendanceSession::AfternoonOut,
+            'recorded_at' => CarbonImmutable::parse("{$workDate} 17:00:00", 'Asia/Manila')->utc(),
+            'method' => ScanMethod::Qr,
+            'is_late' => false,
+            'recorded_by' => $admin->id,
+            'is_voided' => false,
+        ]);
+    }
+
+    return $day;
+}
+
+it('returns authenticated intern dashboard with progress, in_progress today snapshot, recent records, and activity', function (): void {
+    [$admin, $schedule, $internAUser, $internA, $internBUser, $internB] = setupDtrEnvironment();
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-16 10:30:00', 'Asia/Manila'));
+
+    recordDayWithScans($internA, $schedule, $admin, '2026-12-14', AttendanceStatus::Present, 480);
+    recordDayWithScans($internA, $schedule, $admin, '2026-12-16', AttendanceStatus::Incomplete, 0, includeMorningOnly: true);
+
+    // Seed Intern B data to prove strict scoping.
+    recordDayWithScans($internB, $schedule, $admin, '2026-12-14', AttendanceStatus::Present, 480);
+    recordDayWithScans($internB, $schedule, $admin, '2026-12-15', AttendanceStatus::Present, 480);
+
+    Sanctum::actingAs($internAUser);
+
+    $response = $this->getJson('/api/v1/intern/me/dashboard');
+
+    $response->assertOk()
+        ->assertJsonPath('data.intern.intern_code', 'OJT-2026-1001')
+        ->assertJsonPath('data.progress.required_minutes', 2400)
+        ->assertJsonPath('data.progress.completed_minutes', 480)
+        ->assertJsonPath('data.progress.remaining_minutes', 1920)
+        ->assertJsonPath('data.progress.progress_percent', 20)
+        ->assertJsonPath('data.today.work_date', '2026-12-16')
+        ->assertJsonPath('data.today.display_status', 'in_progress')
+        ->assertJsonCount(2, 'data.recent_records')
+        ->assertJsonCount(5, 'data.recent_activity');
+});
+
+it('returns date-ranged DTR including derived absent days, non-working holidays, and special working absences', function (): void {
+    [$admin, $schedule, $internAUser, $internA] = setupDtrEnvironment();
+
+    // Today = Saturday Dec 19, 2026. Range Dec 14 (Mon) .. Dec 19 (Sat).
+    $this->travelTo(CarbonImmutable::parse('2026-12-19 09:00:00', 'Asia/Manila'));
+
+    // Mon Dec 14: Present (480 min)
+    recordDayWithScans($internA, $schedule, $admin, '2026-12-14', AttendanceStatus::Present, 480);
+
+    // Tue Dec 15: Confirmed non-working holiday (no attendance row) -> holiday
+    Holiday::create([
+        'holiday_date' => '2026-12-15',
+        'name' => 'Founding Day',
+        'type' => HolidayType::Local,
+        'attendance_required' => false,
+        'counts_toward_hours' => false,
+        'created_by' => $admin->id,
+    ]);
+
+    // Wed Dec 16: Recorded day on a non-crediting holiday -> raw 480, credited 0
+    Holiday::create([
+        'holiday_date' => '2026-12-16',
+        'name' => 'Suspension',
+        'type' => HolidayType::OfficeSuspension,
+        'attendance_required' => false,
+        'counts_toward_hours' => false,
+        'created_by' => $admin->id,
+    ]);
+    recordDayWithScans($internA, $schedule, $admin, '2026-12-16', AttendanceStatus::Present, 480);
+
+    // Thu Dec 17: Past working day with no scans -> derived absent
+    // Fri Dec 18: Special working holiday with attendance_required = true and no scans -> derived absent
+    Holiday::create([
+        'holiday_date' => '2026-12-18',
+        'name' => 'Special Working Friday',
+        'type' => HolidayType::SpecialWorking,
+        'attendance_required' => true,
+        'counts_toward_hours' => true,
+        'created_by' => $admin->id,
+    ]);
+
+    Sanctum::actingAs($internAUser);
+
+    $response = $this->getJson('/api/v1/intern/me/dtr?from=2026-12-14&to=2026-12-19');
+
+    $response->assertOk()
+        ->assertJsonPath('data.summary.from', '2026-12-14')
+        ->assertJsonPath('data.summary.to', '2026-12-19')
+        ->assertJsonPath('data.summary.total_rendered_minutes', 960)
+        ->assertJsonPath('data.summary.total_credited_minutes', 480)
+        ->assertJsonPath('data.summary.counts.present', 2)
+        ->assertJsonPath('data.summary.counts.holiday', 1)
+        ->assertJsonPath('data.summary.counts.absent', 2)
+        ->assertJsonCount(5, 'data.records');
+});
+
+it('rejects invalid DTR date filters with 422', function (): void {
+    [$admin, $schedule, $internAUser] = setupDtrEnvironment();
+    Sanctum::actingAs($internAUser);
+
+    $this->getJson('/api/v1/intern/me/dtr?from=invalid&to=2026-12-19')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['from']);
+
+    $this->getJson('/api/v1/intern/me/dtr?from=2026-12-20&to=2026-12-10')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['to']);
+
+    $this->getJson('/api/v1/intern/me/dtr?from=2025-01-01&to=2026-06-01')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['to']);
+});
+
+it('enforces auth, account status, role, and strict intern scoping guards', function (): void {
+    [$admin, $schedule, $internAUser, $internA, $internBUser, $internB] = setupDtrEnvironment();
+
+    $this->getJson('/api/v1/intern/me/dashboard')->assertUnauthorized();
+    $this->getJson('/api/v1/intern/me/dtr')->assertUnauthorized();
+
+    $pendingIntern = User::factory()->create([
+        'role' => UserRole::Intern,
+        'account_status' => AccountStatus::Pending,
+    ]);
+    Sanctum::actingAs($pendingIntern);
+    $this->getJson('/api/v1/intern/me/dashboard')->assertForbidden();
+
+    $disabledIntern = User::factory()->create([
+        'role' => UserRole::Intern,
+        'account_status' => AccountStatus::Disabled,
+    ]);
+    Sanctum::actingAs($disabledIntern);
+    $this->getJson('/api/v1/intern/me/dtr')->assertForbidden();
+
+    Sanctum::actingAs($admin);
+    $this->getJson('/api/v1/intern/me/dashboard')->assertForbidden();
+    $this->getJson('/api/v1/intern/me/dtr')->assertForbidden();
+
+    // Intern B cannot see Intern A's records on either endpoint.
+    recordDayWithScans($internA, $schedule, $admin, '2026-12-14', AttendanceStatus::Present, 480);
+    $this->travelTo(CarbonImmutable::parse('2026-12-14 18:00:00', 'Asia/Manila'));
+
+    Sanctum::actingAs($internBUser);
+    $this->getJson('/api/v1/intern/me/dashboard')
+        ->assertOk()
+        ->assertJsonPath('data.intern.intern_code', 'OJT-2026-1002')
+        ->assertJsonPath('data.progress.completed_minutes', 0)
+        ->assertJsonCount(0, 'data.recent_records');
+});

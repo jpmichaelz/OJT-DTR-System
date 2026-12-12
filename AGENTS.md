@@ -32,7 +32,7 @@ Do not read all docs upfront. Before answering questions, planning, or writing c
 - **Timezone:** Store timestamps in UTC; run all business logic and display in `Asia/Manila`.
 - **Open decisions (`D1`–`D9`):** Never assume answers. Check `01-PROJECT-CONTEXT.md` §19 before starting a dependent phase and ask the user to confirm.
 - **Phased workflow:** Work task-by-task within the active phase (`03-IMPLEMENTATION-PLAN.md`) and wait for explicit approval at each phase gate.
-- **Task tracking:** After completing any task in `OJT-DTR-docs/03-IMPLEMENTATION-PLAN.md`, append `(finished)` to that task item in the doc. When all tasks in a phase are complete, also append `(finished)` to that phase's heading.
+- **Task tracking:** After completing any task in `OJT-DTR-docs/03-IMPLEMENTATION-PLAN.md`, append `(finished)` to that task item in the doc. When all tasks in a phase are complete, also append `(finished)` to that phase's heading and wrap the finished phase section in an HTML comment (`<!-- ... -->`).
 - **Testing:** Write Pest tests for every backend attendance/hour rule and Vitest + Testing Library tests for frontend flows.
 - **Block comments:** Add a short comment above each logical code block explaining what that part does; do not comment every individual line.
 - **Interactive affordances:** All buttons and clickable/interactive elements must use `cursor-pointer` (and `disabled:cursor-not-allowed`) with clear hover/focus interaction feedback.
