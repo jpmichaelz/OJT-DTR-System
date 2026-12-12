@@ -29,7 +29,7 @@ class AttendanceArrangementResource extends JsonResource
                 'id' => $this->internProfile->id,
                 'user_id' => $this->internProfile->user_id,
                 'intern_code' => $this->internProfile->intern_code,
-                'full_name' => $this->internProfile->user?->name
+                'full_name' => ($this->internProfile->relationLoaded('user') ? $this->internProfile->user?->name : null)
                     ?? trim(implode(' ', array_filter([
                         $this->internProfile->first_name,
                         $this->internProfile->middle_name,

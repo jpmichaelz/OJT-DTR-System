@@ -8,6 +8,7 @@ use App\Enums\AccountStatus;
 use App\Enums\UserRole;
 use App\Models\InternProfile;
 use App\Models\User;
+use App\Services\Qr\QrCodeService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ class RegistrationService
 {
     public function __construct(
         private readonly AuditLogger $auditLogger,
+        private readonly QrCodeService $qrCodeService,
     ) {}
 
     /**
@@ -69,6 +71,14 @@ class RegistrationService
                     'account_status' => AccountStatus::Active->value,
                     'intern_code' => $internCode,
                 ],
+                ipAddress: $ipAddress,
+            );
+
+            // Auto-issue the intern's initial active QR identifier upon approval.
+            $this->qrCodeService->generateForProfile(
+                profile: $profile,
+                admin: $admin,
+                reason: 'Initial QR generated on approval',
                 ipAddress: $ipAddress,
             );
 

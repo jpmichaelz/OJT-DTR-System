@@ -1,7 +1,8 @@
-import { LogOut } from "lucide-react";
+import { QrCode } from "lucide-react";
 import { Suspense } from "react";
 import {
   createBrowserRouter,
+  Link,
   Navigate,
   Outlet,
   useNavigation,
@@ -9,13 +10,16 @@ import {
 } from "react-router-dom";
 import { useAuth } from "@/app/providers/AuthProvider";
 import { AppShell } from "@/components/layout/AppShell";
-import { ADMIN_NAV_ITEMS } from "@/components/layout/navItems";
+import {
+  ADMIN_NAV_ITEMS,
+  INTERN_NAV_ITEMS,
+} from "@/components/layout/navItems";
 import { LoadingAnimation } from "@/components/Loader/LoadingAnimation";
-import { Button } from "@/components/ui/button";
 import { AdminDashboardPage } from "@/features/admin/dashboard/AdminDashboardPage";
 import { AttendancePage } from "@/features/admin/attendance/AttendancePage";
 import { AuditLogsPage } from "@/features/admin/audit/AuditLogsPage";
 import { InternDetailPage } from "@/features/admin/interns/InternDetailPage";
+import { InternIdCardPage } from "@/features/admin/interns/InternIdCardPage";
 import { InternsPage } from "@/features/admin/interns/InternsPage";
 import { RegistrationsPage } from "@/features/admin/registrations/RegistrationsPage";
 import { SchedulesPage } from "@/features/admin/schedules/SchedulesPage";
@@ -23,6 +27,7 @@ import { SettingsPage } from "@/features/admin/settings/SettingsPage";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { PendingApproval } from "@/features/auth/pages/PendingApproval";
 import { RegisterPage } from "@/features/auth/pages/RegisterPage";
+import { InternProfilePage } from "@/features/intern/profile/InternProfilePage";
 import type { UserRole } from "@/types/auth";
 
 function FullPageLoader() {
@@ -73,29 +78,48 @@ function ProtectedRoute({ allowedRole }: { allowedRole: UserRole }) {
   return <Outlet />;
 }
 
-function PortalPlaceholder({ title }: { title: string }) {
-  const { user, logout } = useAuth();
+function InternDashboardPlaceholder() {
+  const { user } = useAuth();
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-6">
-      <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-sm">
-        <p className="text-xs font-semibold tracking-wider text-primary uppercase">
-          DSWD OJT DTR System
-        </p>
-        <h1 className="mt-1 text-xl font-semibold text-foreground">{title}</h1>
+    <div className="space-y-4">
+      <div className="rounded-xl border border-border bg-card p-6 shadow-surface">
+        <h1 className="text-lg font-semibold text-foreground">
+          Intern Dashboard
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Signed in as{" "}
-          <span className="font-medium text-foreground">{user?.name}</span> (
-          {user?.role})
+          Welcome,{" "}
+          <span className="font-medium text-foreground">{user?.name}</span>.
+          Your OJT attendance summary and rendered hours will appear here once
+          daily attendance tracking is enabled.
         </p>
-        <div className="mt-5">
-          <Button variant="outline" onClick={() => void logout()}>
-            <LogOut className="size-4" />
-            Sign out
-          </Button>
+        <div className="mt-4">
+          <Link
+            to="/intern/profile"
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            <QrCode className="size-4" />
+            View My ID & QR Code
+          </Link>
         </div>
       </div>
-    </main>
+    </div>
+  );
+}
+
+function InternDtrPlaceholder() {
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-border bg-card p-6 shadow-surface">
+        <h1 className="text-lg font-semibold text-foreground">
+          Daily Time Record
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Your daily time-in/time-out logs, rendered hours, and attendance
+          status will appear here once attendance tracking is enabled.
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -123,6 +147,7 @@ export const appRoutes: RouteObject[] = [
               { path: "registrations", element: <RegistrationsPage /> },
               { path: "interns", element: <InternsPage /> },
               { path: "interns/:id", element: <InternDetailPage /> },
+              { path: "interns/:id/id-card", element: <InternIdCardPage /> },
               { path: "attendance", element: <AttendancePage /> },
               { path: "schedules", element: <SchedulesPage /> },
               { path: "audit-logs", element: <AuditLogsPage /> },
@@ -136,8 +161,12 @@ export const appRoutes: RouteObject[] = [
         element: <ProtectedRoute allowedRole="intern" />,
         children: [
           {
-            index: true,
-            element: <PortalPlaceholder title="Intern Dashboard" />,
+            element: <AppShell navItems={INTERN_NAV_ITEMS} />,
+            children: [
+              { index: true, element: <InternDashboardPlaceholder /> },
+              { path: "dtr", element: <InternDtrPlaceholder /> },
+              { path: "profile", element: <InternProfilePage /> },
+            ],
           },
         ],
       },

@@ -68,7 +68,7 @@ class ArrangementService
         ?string $reason = null,
         ?string $ipAddress = null,
     ): Collection {
-        $profile = InternProfile::query()->findOrFail($internProfileId);
+        $profile = InternProfile::query()->with('user')->findOrFail($internProfileId);
 
         return $this->upsertForProfiles(
             profiles: new Collection([$profile]),
@@ -98,6 +98,7 @@ class ArrangementService
         ?string $ipAddress = null,
     ): Collection {
         $profiles = InternProfile::query()
+            ->with('user')
             ->where('school', trim($school))
             ->whereHas('user', fn (Builder $query) => $query->where('account_status', AccountStatus::Active))
             ->get();
@@ -143,22 +144,27 @@ class ArrangementService
             $reason,
             $ipAddress,
         ): Collection {
-            $period = CarbonPeriod::create(
-                CarbonImmutable::parse($startDate, 'Asia/Manila')->startOfDay(),
-                CarbonImmutable::parse($endDate, 'Asia/Manila')->startOfDay(),
-            );
+            $start = CarbonImmutable::parse($startDate, 'Asia/Manila')->startOfDay();
+            $end = CarbonImmutable::parse($endDate, 'Asia/Manila')->startOfDay();
+            $period = CarbonPeriod::create($start, $end);
+
+            // Ensure profile->user is eager-loaded once and batch-lock existing rows to avoid N+1 queries.
+            $profiles->loadMissing('user');
+
+            $existingByKey = AttendanceArrangement::query()
+                ->whereIn('intern_profile_id', $profiles->pluck('id'))
+                ->whereDate('work_date', '>=', $start->toDateString())
+                ->whereDate('work_date', '<=', $end->toDateString())
+                ->lockForUpdate()
+                ->get()
+                ->keyBy(static fn (AttendanceArrangement $item): string => $item->intern_profile_id.'|'.$item->work_date->toDateString());
 
             $saved = new Collection;
 
             foreach ($profiles as $profile) {
                 foreach ($period as $date) {
                     $workDate = $date->toDateString();
-
-                    $existing = AttendanceArrangement::query()
-                        ->where('intern_profile_id', $profile->id)
-                        ->whereDate('work_date', $workDate)
-                        ->lockForUpdate()
-                        ->first();
+                    $existing = $existingByKey->get($profile->id.'|'.$workDate);
 
                     $oldValues = $existing !== null
                         ? [
@@ -174,7 +180,7 @@ class ArrangementService
                             'reason' => $reason,
                             'set_by' => $admin->id,
                         ]);
-                        $record = $existing->fresh();
+                        $record = $existing;
                     } else {
                         $record = AttendanceArrangement::create([
                             'intern_profile_id' => $profile->id,
@@ -199,7 +205,11 @@ class ArrangementService
                         ipAddress: $ipAddress,
                     );
 
-                    $saved->push($record->load(['internProfile.user', 'setter']));
+                    // Reuse already-hydrated relations instead of querying per saved row.
+                    $record->setRelation('internProfile', $profile);
+                    $record->setRelation('setter', $admin);
+
+                    $saved->push($record);
                 }
             }
 

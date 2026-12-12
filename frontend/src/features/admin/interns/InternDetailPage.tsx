@@ -4,6 +4,7 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  IdCard,
   Loader2,
   RefreshCw,
   ShieldAlert,
@@ -275,31 +276,40 @@ export function InternDetailPage() {
           actions={
             intern.account_status === "active" ||
             intern.account_status === "disabled" ? (
-              <Button
-                variant="outline"
-                size="sm"
-                className={cn(
-                  !isDisabled &&
-                    "text-destructive hover:border-rose-200 hover:bg-rose-50 hover:text-destructive",
-                )}
-                onClick={() => {
-                  setStatusError(null);
-                  setStatusReason("");
-                  setStatusDialogMode(isDisabled ? "enable" : "disable");
-                }}
-              >
-                {isDisabled ? (
-                  <>
-                    <ShieldCheck className="size-3.5" />
-                    Reactivate account
-                  </>
-                ) : (
-                  <>
-                    <ShieldAlert className="size-3.5" />
-                    Deactivate account
-                  </>
-                )}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to={`/admin/interns/${intern.id}/id-card`}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-muted"
+                >
+                  <IdCard className="size-3.5" />
+                  ID Card & QR
+                </Link>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={cn(
+                    !isDisabled &&
+                      "text-destructive hover:border-rose-200 hover:bg-rose-50 hover:text-destructive",
+                  )}
+                  onClick={() => {
+                    setStatusError(null);
+                    setStatusReason("");
+                    setStatusDialogMode(isDisabled ? "enable" : "disable");
+                  }}
+                >
+                  {isDisabled ? (
+                    <>
+                      <ShieldCheck className="size-3.5" />
+                      Reactivate account
+                    </>
+                  ) : (
+                    <>
+                      <ShieldAlert className="size-3.5" />
+                      Deactivate account
+                    </>
+                  )}
+                </Button>
+              </div>
             ) : null
           }
         />

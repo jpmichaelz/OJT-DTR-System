@@ -40,7 +40,7 @@ class AuthService
                 'account_status' => AccountStatus::Pending,
             ]);
 
-            InternProfile::create([
+            $profile = InternProfile::create([
                 'user_id' => $user->id,
                 'last_name' => $data['last_name'],
                 'first_name' => $data['first_name'],
@@ -54,7 +54,7 @@ class AuthService
                 'ojt_status' => OjtStatus::Ongoing,
             ]);
 
-            return $user->load('internProfile');
+            return $user->setRelation('internProfile', $profile);
         });
     }
 
@@ -101,7 +101,7 @@ class AuthService
         }
 
         return [
-            'user' => $user->load('internProfile'),
+            'user' => $user->loadMissing('internProfile'),
             'token' => $token,
         ];
     }

@@ -191,3 +191,23 @@
     animation: none;
   }
 }
+
+/* Isolate printable intern ID card cleanly when printing from Admin ID Card page */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-id-card,
+  #printable-id-card * {
+    visibility: visible;
+  }
+  #printable-id-card {
+    position: fixed;
+    left: 50%;
+    top: 24px;
+    transform: translateX(-50%);
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

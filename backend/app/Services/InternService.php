@@ -73,7 +73,7 @@ class InternService
     {
         $this->ensureManagedIntern($intern);
 
-        return $intern->load('internProfile');
+        return $intern->loadMissing('internProfile');
     }
 
     /**
@@ -184,7 +184,7 @@ class InternService
         }
 
         if ($intern->account_status === $status) {
-            return $intern->load('internProfile');
+            return $intern->loadMissing('internProfile');
         }
 
         return DB::transaction(function () use ($intern, $status, $admin, $reason, $ipAddress): User {

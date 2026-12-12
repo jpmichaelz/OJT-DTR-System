@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'user_id',
@@ -63,5 +65,23 @@ class InternProfile extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /**
+     * @return HasMany<QrCode, $this>
+     */
+    public function qrCodes(): HasMany
+    {
+        return $this->hasMany(QrCode::class);
+    }
+
+    /**
+     * Active (non-revoked) QR code for this intern, if any.
+     *
+     * @return HasOne<QrCode, $this>
+     */
+    public function activeQrCode(): HasOne
+    {
+        return $this->hasOne(QrCode::class)->whereNull('revoked_at')->latestOfMany('issued_at');
     }
 }

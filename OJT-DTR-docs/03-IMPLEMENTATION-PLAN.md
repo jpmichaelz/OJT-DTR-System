@@ -134,6 +134,7 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 
 ---
 
+<!--
 ## 4. Phase 3 — Schedules, Arrangements, and Audit Base (finished)
 
 **Objective:** Working schedule is configurable, versioned, and never rewrites history. Audit log exists.
@@ -163,32 +164,34 @@ Phase 3 includes the audit log foundation because later phases depend on it.
 - Audit log has no update or delete routes (test asserts 404 or 405). (finished)
 
 **Approval gate 3.**
+-->
 
 ---
 
-## 5. Phase 4 — QR Generation and ID Card
+
+## 5. Phase 4 — QR Generation and ID Card (finished)
 
 **Objective:** Each approved intern gets a unique, revocable QR identifier and a printable ID.
 
-**Requires decision:** D6 (QR payload format).
+**Requires decision:** D6 (QR payload format — resolved: plain random 64-char opaque token).
 
 ### Backend tasks
 
-1. Migration: `qr_codes` (`intern_profile_id`, `token`, `issued_by`, `issued_at`, `revoked_at`, `revoked_by`, `revoke_reason`). Plain random 64-char token provisional pending D6.
-2. `QrCodeService`: generate on approval, revoke, replace (revokes old and issues new, audit-logged).
-3. Endpoints: `POST /api/v1/admin/interns/{intern}/qr/replace`, `POST .../qr/revoke`.
-4. Endpoint: `GET /api/v1/admin/interns/{intern}/id-card` returns card data (not sensitive fields beyond what is printed).
-5. Intern endpoint: `GET /api/v1/intern/me/qr` returns the intern's own QR payload for display.
+6. Migration: `qr_codes` (`intern_profile_id`, `token`, `issued_by`, `issued_at`, `revoked_at`, `revoked_by`, `revoke_reason`). Plain random 64-char token provisional pending D6. (finished)
+7. `QrCodeService`: generate on approval, revoke, replace (revokes old and issues new, audit-logged). (finished)
+8. Endpoints: `POST /api/v1/admin/interns/{intern}/qr/replace`, `POST .../qr/revoke`. (finished)
+9. Endpoint: `GET /api/v1/admin/interns/{intern}/id-card` returns card data (not sensitive fields beyond what is printed). (finished)
+10. Intern endpoint: `GET /api/v1/intern/me/qr` returns the intern's own QR payload for display. (finished)
 
 ### Frontend tasks
 
-1. QR display component (renders the payload as a QR image; uses a QR library such as `qrcode.react`).
-2. Admin ID card page: preview card, generate QR, replace or revoke with confirm.
-3. Intern profile page: view own ID number and QR.
+4. QR display component (renders the payload as a QR image; uses a QR library such as `qrcode.react`). (finished)
+5. Admin ID card page: preview card, generate QR, replace or revoke with confirm. (finished)
+6. Intern profile page: view own ID number and QR. (finished)
 
 ### Tests
 
-- Each intern has exactly one active QR at a time.
+- Each intern has exactly one active QR at a time. (finished)
 - Revoked QR fails validation at scan time (tested in Phase 5).
 
 **Approval gate 4.**

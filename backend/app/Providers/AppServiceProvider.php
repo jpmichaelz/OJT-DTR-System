@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -25,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Fail loudly on accidental N+1 lazy loading in local/testing environments.
+        Model::preventLazyLoading(! $this->app->isProduction());
+
         // Rate limit login per email+IP (brute-force protection) and per IP (credential-stuffing protection).
         RateLimiter::for('auth-login', function (Request $request): array {
             $email = Str::lower(trim((string) $request->input('email', '')));

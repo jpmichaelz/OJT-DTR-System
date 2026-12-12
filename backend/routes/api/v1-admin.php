@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\Admin\ArrangementController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\InternController;
+use App\Http\Controllers\Api\V1\Admin\QrCodeController;
 use App\Http\Controllers\Api\V1\Admin\RegistrationController;
 use App\Http\Controllers\Api\V1\Admin\ScheduleController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,9 @@ Route::prefix('admin')
         Route::get('/interns/{intern}', [InternController::class, 'show']);
         Route::patch('/interns/{intern}', [InternController::class, 'update']);
         Route::patch('/interns/{intern}/status', [InternController::class, 'updateStatus']);
+        Route::get('/interns/{intern}/id-card', [QrCodeController::class, 'idCard']);
+        Route::post('/interns/{intern}/qr/replace', [QrCodeController::class, 'replace']);
+        Route::post('/interns/{intern}/qr/revoke', [QrCodeController::class, 'revoke']);
 
         Route::get('/schedules', [ScheduleController::class, 'index']);
         Route::post('/schedules', [ScheduleController::class, 'store']);

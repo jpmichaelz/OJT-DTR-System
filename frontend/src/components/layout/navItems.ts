@@ -1,20 +1,39 @@
 import {
   CalendarClock,
-  Clock,
   LayoutGrid,
+  QrCode,
   ShieldCheck,
-  UserRoundCheck,
   UsersRound,
   type LucideIcon,
 } from 'lucide-react'
 
-export interface NavItem {
+export interface NavSubItem {
+  label: string
+  to: string
+  end?: boolean
+}
+
+export interface NavLinkItem {
   label: string
   to: string
   icon: LucideIcon
   end?: boolean
 }
 
+export interface NavGroupItem {
+  label: string
+  icon: LucideIcon
+  children: NavSubItem[]
+}
+
+export type NavItem = NavLinkItem | NavGroupItem
+
+/* Type guard distinguishing expandable nav groups from direct links */
+export function isNavGroup(item: NavItem): item is NavGroupItem {
+  return 'children' in item
+}
+
+/* Admin sidebar navigation grouped by domain to accommodate upcoming phases */
 export const ADMIN_NAV_ITEMS: NavItem[] = [
   {
     label: 'Dashboard',
@@ -23,28 +42,44 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
     end: true,
   },
   {
-    label: 'Registrations',
-    to: '/admin/registrations',
-    icon: UserRoundCheck,
-  },
-  {
     label: 'Interns',
-    to: '/admin/interns',
     icon: UsersRound,
+    children: [
+      { label: 'All Interns', to: '/admin/interns' },
+      { label: 'Registrations', to: '/admin/registrations' },
+    ],
   },
   {
     label: 'Attendance',
-    to: '/admin/attendance',
     icon: CalendarClock,
-  },
-  {
-    label: 'Schedules',
-    to: '/admin/schedules',
-    icon: Clock,
+    children: [
+      { label: 'Daily Attendance', to: '/admin/attendance' },
+      { label: 'Schedules', to: '/admin/schedules' },
+    ],
   },
   {
     label: 'Audit Log',
     to: '/admin/audit-logs',
     icon: ShieldCheck,
+  },
+]
+
+/* Intern sidebar navigation for read-only dashboard, profile, and QR pass */
+export const INTERN_NAV_ITEMS: NavItem[] = [
+  {
+    label: 'Dashboard',
+    to: '/intern',
+    icon: LayoutGrid,
+    end: true,
+  },
+  {
+    label: 'My ID & QR',
+    to: '/intern/profile',
+    icon: QrCode,
+  },
+  {
+    label: 'Daily Time Record',
+    to: '/intern/dtr',
+    icon: CalendarClock,
   },
 ]

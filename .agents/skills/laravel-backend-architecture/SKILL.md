@@ -3,8 +3,9 @@ name: laravel-backend-architecture
 description: >-
   Use when designing, building, reviewing, or refactoring Laravel backend code
   in `backend/` for the DSWD OJT DTR System. Enforces thin controllers, fat
-  domain services, Form Requests, API Resources, immutable attendance/audit
-  rules, Asia/Manila timezone discipline, and Pest testing.
+  domain services, Form Requests, API Resources, Eloquent ORM N+1 prevention,
+  immutable attendance/audit rules, Asia/Manila timezone discipline, and Pest
+  testing.
 ---
 
 # Laravel Backend Architecture (Thin Controllers, Fat Services)
@@ -82,9 +83,16 @@ public function store(StoreManualAttendanceRequest $request): AttendanceLogResou
 
 - Use `declare(strict_types=1);` in new PHP files.
 - Use backed string enums (`app/Enums/`) for `AccountStatus`, `OjtStatus`, `AttendanceSession`, `AttendanceArrangement`, `AttendanceSource`, `HolidayType`, `UserRole`.
-- Eager-load relationships (`with(...)`) on all index/report queries; paginate list endpoints (`paginate()`).
 - One concern per migration; never edit a migration already applied to a shared DB.
 - Keep routes organized in `routes/api/v1-auth.php`, `v1-admin.php`, `v1-intern.php` registered from `routes/api.php`.
+
+### Eloquent ORM & N+1 Query Prevention
+- **Prefer Eloquent ORM & defined relationships** over raw `DB::table()` queries or manual per-row queries inside loops (use Query Builder/raw expressions only for complex reporting aggregates where Eloquent is insufficient).
+- **Eager-load relationships** via `with([...])` (including nested and constrained eager loads) on all index, dashboard, and report queries; use `loadMissing([...])` on already-hydrated models.
+- **Use Eloquent aggregates** (`withCount()`, `withSum()`, `withExists()`) instead of loading related collections just to count, sum, or check existence.
+- **Pair with `whenLoaded()` in API Resources** so omitted relations never trigger accidental lazy loading.
+- **Fail loudly in non-production:** Keep `Model::preventLazyLoading(! app()->isProduction())` enabled in `AppServiceProvider::boot()` to catch N+1 queries during development and Pest tests.
+- **Paginate & narrow columns:** Use `paginate()` on list endpoints and constrain eager-loaded columns (`with('intern:id,user_id,intern_code')`) when full rows aren't needed (always include primary/foreign keys).
 
 ## 4. Verification Before Finishing Backend Work
 
